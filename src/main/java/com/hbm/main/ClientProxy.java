@@ -598,6 +598,8 @@ public class ClientProxy extends ServerProxy {
 			Minecraft.getMinecraft().getFramebuffer().enableStencil();
 		
 		MinecraftForge.EVENT_BUS.register(new ModEventHandlerClient());
+		MinecraftForge.EVENT_BUS.register(new ArmorFirstPersonHandler());
+		MinecraftForge.EVENT_BUS.register(new com.hbm.render.misc.ArmorChargeHudRenderer());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.world.MultiblockPlacementPreviewRenderer());
 		AdvancedModelLoader.registerModelHandler(new HmfModelLoader());
 		MinecraftForge.EVENT_BUS.register(theInfoSystem);

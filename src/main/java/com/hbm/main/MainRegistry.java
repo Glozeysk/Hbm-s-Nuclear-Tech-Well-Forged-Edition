@@ -570,6 +570,8 @@ public class MainRegistry {
 		MinecraftForge.EVENT_BUS.register(oreMan); //OreRegisterEvent
 		MinecraftForge.EVENT_BUS.register(new UpdateChecker());
 		MinecraftForge.EVENT_BUS.register(new ModEventHandler());
+		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.GlassFallBreakHandler());
+		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.ArmorEquipSoundHandler());
 		MinecraftForge.TERRAIN_GEN_BUS.register(new ModEventHandler());
 		MinecraftForge.ORE_GEN_BUS.register(new ModEventHandler());
 		

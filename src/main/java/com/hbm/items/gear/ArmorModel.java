@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.hbm.items.ModItems;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.ArmorOverlayRenderer;
 import com.hbm.render.RenderHelper;
 import com.hbm.render.model.ModelCloak;
 import com.hbm.render.model.ModelGoggles;
@@ -140,43 +141,7 @@ public class ArmorModel extends ItemArmor {
 	public void renderHelmetOverlay(ItemStack stack, EntityPlayer player, ScaledResolution resolution, float partialTicks) {
 		if(this != ModItems.goggles)
     		return;
-    	
-
-        GlStateManager.disableDepth();
-        GlStateManager.depthMask(false);
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        GlStateManager.disableAlpha();
-        
-        if(this == ModItems.goggles) {
-        	switch((int)((double)stack.getItemDamage() / (double)stack.getMaxDamage() * 6D)) {
-        	case 0:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur0); break;
-        	case 1:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur1); break;
-        	case 2:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur2); break;
-        	case 3:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur3); break;
-        	case 4:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur4); break;
-        	case 5:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur5); break;
-        	default:
-            	Minecraft.getMinecraft().getTextureManager().bindTexture(goggleBlur5); break;
-        	}
-        }
-        
-        RenderHelper.startDrawingTexturedQuads();
-        RenderHelper.addVertexWithUV(0.0D, (double)resolution.getScaledHeight(), -90.0D, 0.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), (double)resolution.getScaledHeight(), -90.0D, 1.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), 0.0D, -90.0D, 1.0D, 0.0D);
-        RenderHelper.addVertexWithUV(0.0D, 0.0D, -90.0D, 0.0D, 0.0D);
-        RenderHelper.draw();
-        GlStateManager.depthMask(true);
-        GlStateManager.enableDepth();
-        GlStateManager.enableAlpha();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+		ArmorOverlayRenderer.render(stack, player, resolution, partialTicks);
 	}
 	
 	@Override

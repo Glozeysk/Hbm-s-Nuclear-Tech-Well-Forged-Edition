@@ -14,6 +14,7 @@ public class ModelArmorRPA extends ModelArmorBase {
 
     public ModelArmorRPA(int type) {
         super(type);
+        this.firstPersonArmTexture = ResourceManager.rpa_arm;
 
         head = new ModelRendererObj(ResourceManager.armor_RPA, "Head");
         body = new ModelRendererObj(ResourceManager.armor_RPA, "Body");

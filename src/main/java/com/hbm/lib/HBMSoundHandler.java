@@ -146,6 +146,7 @@ public final class HBMSoundHandler {
 	public static SoundEvent vaultScrapeNew;
 	public static SoundEvent vaultThudNew;
 	public static SoundEvent armorHardLand;
+	public static SoundEvent armorEquipHeavy;
 	public static SoundEvent missileAssembly2;
 	public static SoundEvent sonarPing;
 	public static SoundEvent radawayUse;
@@ -436,6 +437,7 @@ public final class HBMSoundHandler {
 		vaultScrapeNew = register("block.vaultScrapeNew");
 		vaultThudNew = register("block.vaultThudNew");
 		armorHardLand = register("armor.hard_land");
+		armorEquipHeavy = register("armor.equip_heavy");
 		missileAssembly2 = register("block.missileAssembly2");
 		sonarPing = register("block.sonarPing");
 		radawayUse = register("item.radaway");

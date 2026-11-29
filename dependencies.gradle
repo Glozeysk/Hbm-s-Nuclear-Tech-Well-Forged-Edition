@@ -132,6 +132,12 @@ tasks.named('compileJava').configure {
     dependsOn tasks.named('checkAudioWrapperSideOnly')
 }
 
+// jctools 4.x contains Java 11 bytecode. FML's ASM 5.2 scanner chokes on it
+// during a dev client launch, so keep it out of the runClient classpath only.
+tasks.named('runClient').configure {
+    classpath = classpath.filter { file -> !file.name.startsWith('jctools-core') }
+}
+
 /*
  * Full dedicated-server smoke test. Starts the same JVM/classpath that :runServer uses,
  * waits for "Done (", sends "stop", and checks the log for AudioWrapper linkage errors.

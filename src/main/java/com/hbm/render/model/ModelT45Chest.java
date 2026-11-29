@@ -12,8 +12,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHandSide;
 
-public class ModelT45Chest extends ModelBiped {
+public class ModelT45Chest extends ModelBiped implements IFirstPersonArmProvider {
 
     ModelRenderer chest;
     ModelRenderer leftarm;
@@ -193,6 +194,14 @@ public class ModelT45Chest extends ModelBiped {
     }
 
     @Override
+    public void renderFirstPersonArm(EnumHandSide side, float scale) {
+        ModelRenderer arm = side == EnumHandSide.RIGHT ? rightarm : leftarm;
+        arm.rotateAngleX = 0.0F;
+        arm.rotateAngleY = 0.0F;
+        arm.rotateAngleZ = 0.0F;
+        arm.render(scale);
+    }
+
     public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity entity) {
         if (entity instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) entity;

@@ -3,6 +3,7 @@ package com.hbm.items.armor;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.render.ArmorOverlayRenderer;
 import com.hbm.render.model.ModelGasMask;
 import net.minecraft.entity.Entity;
 import org.lwjgl.opengl.GL11;
@@ -77,24 +78,7 @@ public class ArmorLiquidator extends ArmorFSB implements IGasMask {
     @Override
     @SideOnly(Side.CLIENT)
     public void renderHelmetOverlay(ItemStack stack, EntityPlayer player, ScaledResolution resolution, float partialTicks) {
-        GlStateManager.disableDepth();
-        GlStateManager.depthMask(false);
-        GlStateManager.blendFunc(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.color(1, 1, 1, 1);
-        GlStateManager.disableAlpha();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(hazmatBlur);
-        Tessellator tes = Tessellator.getInstance();
-        BufferBuilder buf = tes.getBuffer();
-        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-        buf.pos(0.0D, (double) resolution.getScaledHeight(), -90.0D).tex(0, 1).endVertex();
-        buf.pos((double) resolution.getScaledWidth(), (double) resolution.getScaledHeight(), -90.0D).tex(1, 1).endVertex();
-        buf.pos((double) resolution.getScaledWidth(), 0.0D, -90.0D).tex(1, 0).endVertex();
-        buf.pos(0.0D, 0.0D, -90.0D).tex(0, 0).endVertex();
-        tes.draw();
-        GlStateManager.depthMask(true);
-        GlStateManager.enableDepth();
-        GlStateManager.enableAlpha();
-        GlStateManager.color(1, 1, 1, 1);
+        ArmorOverlayRenderer.render(stack, player, resolution, partialTicks);
     }
 
     @Override

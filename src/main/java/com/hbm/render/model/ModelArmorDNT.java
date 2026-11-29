@@ -14,6 +14,7 @@ public class ModelArmorDNT extends ModelArmorBase {
 	
 	public ModelArmorDNT(int type) {
 		super(type);
+		this.firstPersonArmTexture = ResourceManager.dnt_arm;
 
 		head = new ModelRendererObj(ResourceManager.armor_dnt, "Head");
 		body = new ModelRendererObj(ResourceManager.armor_dnt, "Body");
