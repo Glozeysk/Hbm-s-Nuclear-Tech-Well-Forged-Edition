@@ -1,11 +1,11 @@
 package com.hbm.handler;
 
 import com.hbm.items.gear.ArmorFSB;
+import com.hbm.lib.HBMSoundHandler;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumParticleTypes;
@@ -96,6 +96,7 @@ public class HardLandingClientFXHandler {
             return;
         }
 
+        playLandingSound(mc, player, center, dist);
         spawnLandingParticles(mc, player, center, dist);
 
         if (dist >= 15F) {
@@ -141,6 +142,17 @@ public class HardLandingClientFXHandler {
             shakeTicks = Math.min(8, 3 + (int) ((dist - 5F) * 0.3F));
             shakeStrength = Math.min(0.6F, 0.15F + (dist - 5F) * 0.04F);
         }
+    }
+
+    private void playLandingSound(Minecraft mc, EntityPlayerSP player, BlockPos center, float dist) {
+        float volume = Math.min(1.0F, 0.55F + dist * 0.012F);
+        float pitch = Math.max(0.65F, 0.95F - Math.min(0.2F, dist * 0.004F));
+
+        mc.world.playSound(player, center, HBMSoundHandler.armorHardLand, SoundCategory.PLAYERS, volume, pitch);
+        mc.world.playSound(player, center, HBMSoundHandler.hit_metal, SoundCategory.PLAYERS,
+                volume * 0.45F, 1.05F + (mc.world.rand.nextFloat() - 0.5F) * 0.15F);
+        mc.world.playSound(player, center, HBMSoundHandler.ironLand, SoundCategory.PLAYERS,
+                volume * 0.5F, 0.9F);
     }
 
     private void spawnLandingParticles(Minecraft mc, EntityPlayerSP player, BlockPos pos, float dist) {
