@@ -29,6 +29,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public class MultiblockPlacementBoundary {
 
+	/**
+	 * Shared pulse used by both the wireframe boundary and the ghost model so
+	 * they brighten and dim in sync.
+	 */
+	public static float getPulse() {
+		double timer = (System.currentTimeMillis() % (1000D * Math.PI)) / 250D;
+		return (float) (Math.sin(timer) * 0.25D + 0.75D);
+	}
+
 	public static void drawPlacement(EntityPlayer player, float interp, MultiblockPlacement placement, boolean canPlace) {
 		drawPlacement(player, interp, placement, canPlace, true);
 	}
@@ -74,9 +83,7 @@ public class MultiblockPlacementBoundary {
 
 		buffer.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
 
-		double timer = (System.currentTimeMillis() % (1000D * Math.PI)) / 250D;
-		double sine = Math.sin(timer);
-		int color = (int) (255 * (sine * 0.25 + 0.75));
+		int color = (int) (255 * getPulse());
 
 		int r = canPlace ? 0 : color;
 		int g = canPlace ? color : 0;

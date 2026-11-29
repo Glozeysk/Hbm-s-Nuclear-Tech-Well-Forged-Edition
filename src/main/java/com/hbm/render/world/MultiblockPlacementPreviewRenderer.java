@@ -136,9 +136,10 @@ public class MultiblockPlacementPreviewRenderer {
 
 	private static void renderPreview(float partialTicks, double viewX, double viewY, double viewZ,
 			MultiblockPlacement placement, boolean valid) {
-		float red = valid ? 0.25F : 1.0F;
-		float green = valid ? 1.0F : 0.15F;
-		float blue = valid ? 0.25F : 0.15F;
+		float pulse = MultiblockPlacementBoundary.getPulse();
+		float red = (valid ? 0.25F : 1.0F) * pulse;
+		float green = (valid ? 1.0F : 0.15F) * pulse;
+		float blue = (valid ? 0.25F : 0.15F) * pulse;
 
 		GlStateManager.pushAttrib();
 		try {
