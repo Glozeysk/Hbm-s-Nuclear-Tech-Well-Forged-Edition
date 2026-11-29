@@ -69,6 +69,7 @@ public class MultiblockPlacementBoundary {
 
 		Tessellator tess = Tessellator.getInstance();
 		BufferBuilder buffer = tess.getBuffer();
+		int previousProgram = ShaderCompatibility.beginFixedFunction();
 
 		GlStateManager.pushMatrix();
 		GlStateManager.disableLighting();
@@ -235,6 +236,7 @@ public class MultiblockPlacementBoundary {
 		GlStateManager.enableLighting();
 		GlStateManager.disableBlend();
 		GlStateManager.popMatrix();
+		ShaderCompatibility.endFixedFunction(previousProgram);
 	}
 
 	private static void line(BufferBuilder buffer, double x1, double y1, double z1,

@@ -156,6 +156,7 @@ public class MultiblockPlacementPreviewRenderer {
 			return;
 		}
 
+		int previousProgram = ShaderCompatibility.beginFixedFunction();
 		GlStateManager.pushMatrix();
 		try {
 			GlStateManager.translate(
@@ -194,6 +195,7 @@ public class MultiblockPlacementPreviewRenderer {
 			GlStateManager.enableCull();
 			GlStateManager.depthMask(true);
 			GlStateManager.popMatrix();
+			ShaderCompatibility.endFixedFunction(previousProgram);
 		}
 	}
 
