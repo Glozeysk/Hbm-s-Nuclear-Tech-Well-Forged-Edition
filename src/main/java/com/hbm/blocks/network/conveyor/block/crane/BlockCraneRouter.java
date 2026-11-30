@@ -7,6 +7,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.items.tool.ItemTooling;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.network.TileEntityCraneRouter;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -85,6 +86,18 @@ public class BlockCraneRouter extends BlockContainer implements IEnterableBlock 
     @Override
     public EnumBlockRenderType getRenderType(IBlockState state) {
         return EnumBlockRenderType.MODEL;
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
+
+        if (worldIn.isRemote) return;
+
+        TileEntity te = worldIn.getTileEntity(pos);
+        if (te instanceof TileEntityCraneRouter) {
+            ((TileEntityCraneRouter) te).onNeighborBlockChanged(fromPos);
+        }
     }
 
     private int getIndexFromDirection(EnumFacing dir) {

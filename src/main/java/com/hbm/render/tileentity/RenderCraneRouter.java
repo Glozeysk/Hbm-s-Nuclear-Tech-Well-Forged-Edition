@@ -1,0 +1,134 @@
+package com.hbm.render.tileentity;
+
+import org.lwjgl.opengl.GL11;
+
+import com.hbm.lib.RefStrings;
+import com.hbm.tileentity.network.TileEntityCraneRouter;
+
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+
+/**
+ * Overlays a coloured frame on every side of the router that is configured as
+ * an output. The frame textures are transparent in the middle, so the block's
+ * default per-side textures (crane_in / crane_side_in) stay visible. Inputs and
+ * disabled sides get no overlay at all.
+ */
+public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCraneRouter> {
+
+    private static final EnumFacing[] SIDE_DIRS = {
+            EnumFacing.NORTH, EnumFacing.UP, EnumFacing.EAST,
+            EnumFacing.SOUTH, EnumFacing.DOWN, EnumFacing.WEST
+    };
+
+    /** One transparent frame overlay per world direction, matching the router's colour palette. */
+    private static final ResourceLocation[] OUTPUT_TEXTURES = {
+            tex("crane_router_out_north"),
+            tex("crane_router_out_up"),
+            tex("crane_router_out_east"),
+            tex("crane_router_out_south"),
+            tex("crane_router_out_down"),
+            tex("crane_router_out_west")
+    };
+
+    /** Small outward offset so the overlay never z-fights with the block model. */
+    private static final float OFFSET = 0.002F;
+
+    private static ResourceLocation tex(String name) {
+        return new ResourceLocation(RefStrings.MODID + ":textures/blocks/" + name + ".png");
+    }
+
+    @Override
+    public void render(TileEntityCraneRouter te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
+        if(te.modes == null) return;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        GlStateManager.disableLighting();
+        GlStateManager.disableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        // The frame is an overlay; transparent pixels must not write depth.
+        GlStateManager.depthMask(false);
+        // The output marker is meant to be a readable, bright indicator.
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+
+        for(int i = 0; i < 6; i++) {
+            if(te.modes[i] != TileEntityCraneRouter.MODE_OUTPUT) continue;
+
+            bindTexture(OUTPUT_TEXTURES[i]);
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            addFace(buffer, SIDE_DIRS[i]);
+            tessellator.draw();
+        }
+
+        GlStateManager.enableCull();
+        GlStateManager.enableLighting();
+        GlStateManager.disableBlend();
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
+    }
+
+    /** Adds a full 1x1 quad for the given world facing, using standard block UVs. */
+    private void addFace(BufferBuilder buffer, EnumFacing side) {
+        float o = OFFSET;
+        float min = 0.0F - o;
+        float max = 1.0F + o;
+
+        switch(side) {
+        case NORTH:
+            vertex(buffer, 0, 0, min, 0, 1);
+            vertex(buffer, 0, 1, min, 0, 0);
+            vertex(buffer, 1, 1, min, 1, 0);
+            vertex(buffer, 1, 0, min, 1, 1);
+            break;
+        case SOUTH:
+            vertex(buffer, 0, 0, max, 1, 1);
+            vertex(buffer, 0, 1, max, 1, 0);
+            vertex(buffer, 1, 1, max, 0, 0);
+            vertex(buffer, 1, 0, max, 0, 1);
+            break;
+        case WEST:
+            vertex(buffer, min, 0, 0, 1, 1);
+            vertex(buffer, min, 0, 1, 0, 1);
+            vertex(buffer, min, 1, 1, 0, 0);
+            vertex(buffer, min, 1, 0, 1, 0);
+            break;
+        case EAST:
+            vertex(buffer, max, 0, 0, 0, 1);
+            vertex(buffer, max, 0, 1, 1, 1);
+            vertex(buffer, max, 1, 1, 1, 0);
+            vertex(buffer, max, 1, 0, 0, 0);
+            break;
+        case UP:
+            vertex(buffer, 0, max, 0, 0, 1);
+            vertex(buffer, 1, max, 0, 0, 0);
+            vertex(buffer, 1, max, 1, 1, 0);
+            vertex(buffer, 0, max, 1, 1, 1);
+            break;
+        case DOWN:
+            vertex(buffer, 0, min, 0, 0, 0);
+            vertex(buffer, 1, min, 0, 0, 1);
+            vertex(buffer, 1, min, 1, 1, 1);
+            vertex(buffer, 0, min, 1, 1, 0);
+            break;
+        }
+    }
+
+    private void vertex(BufferBuilder buffer, float x, float y, float z, float u, float v) {
+        buffer.pos(x, y, z).tex(u, v).endVertex();
+    }
+}

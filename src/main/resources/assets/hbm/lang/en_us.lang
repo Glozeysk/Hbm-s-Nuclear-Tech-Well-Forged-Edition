@@ -495,6 +495,7 @@ container.craneGrabber=Conveyor Grabber
 container.craneInserter=Conveyor Inserter
 container.craneInserterAlt=Conveyor Inserter
 container.craneInserterAlt2=Conveyor Inserter
+container.craneRouter=Crane Router
 container.craneSorter=Conveyor Sorter
 tile.crane_router.name=Conveyor Router
 container.craneUnboxer=Conveyor Unboxer

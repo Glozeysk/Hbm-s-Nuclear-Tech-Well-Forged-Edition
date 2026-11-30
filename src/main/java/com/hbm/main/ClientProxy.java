@@ -14,6 +14,7 @@ import com.hbm.handler.*;
 import com.hbm.render.entity.item.RenderMovingPackage;
 import com.hbm.render.item.*;
 import com.hbm.tileentity.machine.*;
+import com.hbm.tileentity.network.TileEntityCraneRouter;
 import net.minecraft.util.*;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -704,6 +705,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityNukeBalefire.class, new RenderNukeFstbmb());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineCrystallizer.class, new RenderCrystallizer());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineDiFurnaceBig.class, new RenderDiFurnaceBig());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCraneRouter.class, new RenderCraneRouter());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMicrowave.class, new RenderMicrowave());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineRTG.class, new RenderRTG());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineMiniRTG.class, new RenderRTG());

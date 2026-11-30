@@ -531,6 +531,7 @@ container.craneGrabber=Конвейерный сборщик
 container.craneInserter=Конвейерный вставщик
 container.craneInserterAlt=Конвейерный вставщик
 container.craneInserterAlt2=Конвейерный вставщик
+container.craneRouter=Конвейерный маршрутизатор
 container.craneSorter=Конвейерный сортировщик
 container.craneUnboxer=Конвейерный распаковщик
 container.crateDesh=Деш ящик

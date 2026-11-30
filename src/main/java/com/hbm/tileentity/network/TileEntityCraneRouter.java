@@ -47,11 +47,13 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
     private static final ThreadLocal<Set<BlockPos>> CAN_ACCEPT_VISITED = ThreadLocal.withInitial(HashSet::new);
 
     public int[] modes = new int[6];
+    public int[] outputWeights = new int[6];
     private boolean[] manualOverride = new boolean[6];
-    private int[] currentOutputDir = new int[MAX_LANES];
+    private double[][] outputCredits = new double[MAX_LANES][6];
 
     public TileEntityCraneRouter() {
         super(0);
+        java.util.Arrays.fill(outputWeights, 1);
     }
 
     @Override
@@ -68,6 +70,7 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
     public int tryInsertDirect(ItemStack stack, int sourceLane) {
         if (stack.isEmpty()) return 0;
         if (sourceLane < 0 || sourceLane >= MAX_LANES) sourceLane = 0;
+        final int lane = sourceLane;
 
         Set<BlockPos> visited = INSERTING_VISITED.get();
         if (visited.contains(pos)) {
@@ -76,18 +79,31 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         visited.add(pos);
 
         try {
-            List<EnumFacing> outputDirs = getOutputDirections();
-            if (outputDirs.isEmpty()) return 0;
+            List<Integer> outputIndices = getOutputIndices();
+            if (outputIndices.isEmpty()) return 0;
 
-            int startIdx = currentOutputDir[sourceLane];
+            int totalWeight = 0;
+            for(int index : outputIndices) totalWeight += outputWeights[index];
 
-            for (int attempt = 0; attempt < outputDirs.size(); attempt++) {
-                int idx = (startIdx + attempt) % outputDirs.size();
-                EnumFacing dir = outputDirs.get(idx);
+            outputIndices.sort((a, b) -> {
+                double va = outputCredits[lane][a] + outputWeights[a];
+                double vb = outputCredits[lane][b] + outputWeights[b];
+                int cmp = Double.compare(vb, va);
+                return cmp != 0 ? cmp : Integer.compare(a, b);
+            });
+
+            for(int index : outputIndices) {
+                EnumFacing dir = getDirectionFromIndex(index);
+                if(dir == null) continue;
 
                 int accepted = tryInsertToDirection(dir, stack, sourceLane);
-                if (accepted > 0) {
-                    currentOutputDir[sourceLane] = (idx + 1) % outputDirs.size();
+                if(accepted > 0) {
+                    // Smooth weighted round-robin: every candidate accumulates its weight;
+                    // the chosen output pays the total weight.
+                    for(int candidate : outputIndices) {
+                        outputCredits[sourceLane][candidate] += outputWeights[candidate];
+                    }
+                    outputCredits[sourceLane][index] -= totalWeight;
                     return accepted;
                 }
             }
@@ -276,14 +292,22 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         return ItemStack.EMPTY;
     }
 
+    private List<Integer> getOutputIndices() {
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            if (modes[i] == MODE_OUTPUT && outputWeights[i] > 0) {
+                indices.add(i);
+            }
+        }
+        return indices;
+    }
+
     private List<EnumFacing> getOutputDirections() {
         List<EnumFacing> dirs = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            if (modes[i] == MODE_OUTPUT) {
-                EnumFacing dir = getDirectionFromIndex(i);
-                if (dir != null) {
-                    dirs.add(dir);
-                }
+        for (int index : getOutputIndices()) {
+            EnumFacing dir = getDirectionFromIndex(index);
+            if (dir != null) {
+                dirs.add(dir);
             }
         }
         return dirs;
@@ -347,6 +371,67 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         }
     }
 
+    /**
+     * Called by the block when an adjacent block changes. If the neighbour of an
+     * active output is removed (for example a broken conveyor) the side is
+     * switched off instead of pointing at nothing.
+     */
+    public void onNeighborBlockChanged(BlockPos fromPos) {
+        EnumFacing dir = getDirectionToNeighbor(fromPos);
+        if (dir == null) return;
+
+        int index = getIndexFromDirection(dir);
+        if (index < 0) return;
+
+        boolean changed = false;
+
+        if (modes[index] == MODE_OUTPUT) {
+            if (!isValidOutputTarget(dir)) {
+                modes[index] = MODE_NONE;
+                manualOverride[index] = false;
+                changed = true;
+            }
+        } else if (modes[index] == MODE_INPUT) {
+            if (!isInputDirection(dir)) {
+                modes[index] = MODE_NONE;
+                manualOverride[index] = false;
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            markDirty();
+            networkPackNT(15);
+        }
+    }
+
+    private EnumFacing getDirectionToNeighbor(BlockPos fromPos) {
+        int dx = fromPos.getX() - pos.getX();
+        int dy = fromPos.getY() - pos.getY();
+        int dz = fromPos.getZ() - pos.getZ();
+
+        for (EnumFacing facing : EnumFacing.values()) {
+            if (facing.getXOffset() == dx && facing.getYOffset() == dy && facing.getZOffset() == dz) {
+                return facing;
+            }
+        }
+
+        return null;
+    }
+
+    /** A side can stay an output only while its neighbour is a conveyor (not feeding the router) or a tile entity. */
+    private boolean isValidOutputTarget(EnumFacing dir) {
+        BlockPos neighbor = pos.offset(dir);
+        Block block = world.getBlockState(neighbor).getBlock();
+
+        if (block instanceof BlockConveyor) {
+            BlockConveyor conv = (BlockConveyor) block;
+            return conv.getLaneFacing(world, neighbor) != dir.getOpposite();
+        }
+
+        return world.getTileEntity(neighbor) != null;
+    }
+
     @Override
     public void serialize(ByteBuf buf) {
         for (int i = 0; i < 6; i++) {
@@ -355,8 +440,8 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         for (int i = 0; i < 6; i++) {
             buf.writeBoolean(manualOverride[i]);
         }
-        for (int i = 0; i < MAX_LANES; i++) {
-            buf.writeInt(currentOutputDir[i]);
+        for (int i = 0; i < 6; i++) {
+            buf.writeInt(i < outputWeights.length ? outputWeights[i] : 1);
         }
     }
 
@@ -370,9 +455,9 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         for (int i = 0; i < 6; i++) {
             this.manualOverride[i] = buf.readBoolean();
         }
-        this.currentOutputDir = new int[MAX_LANES];
-        for (int i = 0; i < MAX_LANES; i++) {
-            this.currentOutputDir[i] = buf.readInt();
+        this.outputWeights = new int[6];
+        for (int i = 0; i < 6; i++) {
+            this.outputWeights[i] = Math.max(0, Math.min(64, buf.readInt()));
         }
     }
 
@@ -396,21 +481,25 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
             this.manualOverride[i] = nbt.getBoolean("manualOverride_" + i);
         }
 
-        this.currentOutputDir = new int[MAX_LANES];
-        for (int i = 0; i < MAX_LANES; i++) {
-            this.currentOutputDir[i] = nbt.getInteger("outputDir_" + i);
+        this.outputWeights = new int[6];
+        if(nbt.hasKey("outputWeights")) {
+            int[] loadedWeights = nbt.getIntArray("outputWeights");
+            for(int i = 0; i < 6; i++) {
+                this.outputWeights[i] = loadedWeights != null && i < loadedWeights.length ? Math.max(0, Math.min(64, loadedWeights[i])) : 1;
+            }
+        } else {
+            java.util.Arrays.fill(this.outputWeights, 1);
         }
+        this.outputCredits = new double[MAX_LANES][6];
     }
 
     @Override
     public @NotNull NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
         nbt.setIntArray("modes", this.modes);
+        nbt.setIntArray("outputWeights", this.outputWeights);
         for (int i = 0; i < 6; i++) {
             nbt.setBoolean("manualOverride_" + i, this.manualOverride[i]);
-        }
-        for (int i = 0; i < MAX_LANES; i++) {
-            nbt.setInteger("outputDir_" + i, this.currentOutputDir[i]);
         }
         return nbt;
     }
@@ -436,6 +525,16 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
 
     @Override
     public void receiveControl(NBTTagCompound data) {
+        if(data.hasKey("weightIndex")) {
+            int weightIndex = data.getInteger("weightIndex");
+            int weightDelta = data.getInteger("weightDelta");
+            if(weightIndex < 0 || weightIndex >= 6 || modes[weightIndex] != MODE_OUTPUT) return;
+
+            outputWeights[weightIndex] = Math.max(0, Math.min(64, outputWeights[weightIndex] + weightDelta));
+            markDirty();
+            return;
+        }
+
         int i = data.getInteger("toggle");
         if (i < 0 || i >= 6) return;
 
