@@ -1,8 +1,14 @@
 package com.hbm.blocks.network.conveyor;
 
+import com.hbm.config.GeneralConfig;
 import net.minecraft.item.ItemStack;
 
+import java.util.Random;
+
 public class ClientBeltItem {
+
+    /** Experimental: each item keeps a small deterministic random yaw offset relative to the belt. */
+    private static final float SPAWN_YAW_RANGE = 60.0F;
 
     public final long uid;
     public ItemStack stack;
@@ -21,6 +27,7 @@ public class ClientBeltItem {
     public float renderYaw;
     public float prevRenderYaw;
     public float targetYaw;
+    public float yawOffset;
     public boolean yawInitialized;
 
     private static final double CORRECTION = 0.2D;
@@ -35,6 +42,11 @@ public class ClientBeltItem {
         this.stopped = stopped;
         this.routeType = routeType;
         this.serverLateral = lateralOffset;
+        // Sequential UIDs produce almost identical first Random floats, so mix the seed first.
+        long seed = uid * 0x9E3779B97F4A7C15L;
+        this.yawOffset = GeneralConfig.conveyorRandomSpawnYaw
+                ? (new Random(seed).nextFloat() * 2.0F - 1.0F) * SPAWN_YAW_RANGE
+                : 0.0F;
 
         if (routeType != BeltItemData.ROUTE_FORWARD) {
             this.renderProgress = Math.floor(progress) + BeltLane.ITEM_LENGTH * 0.5D;
@@ -92,7 +104,8 @@ public class ClientBeltItem {
 
     /** Called by the renderer with the yaw implied by the current belt/route. */
     public void setTargetYaw(float yaw) {
-        this.targetYaw = wrapDegrees(yaw);
+        float offset = GeneralConfig.conveyorRandomSpawnYaw ? yawOffset : 0.0F;
+        this.targetYaw = wrapDegrees(yaw + offset);
         if (!yawInitialized) {
             this.renderYaw = this.targetYaw;
             this.prevRenderYaw = this.targetYaw;

@@ -67,6 +67,7 @@ public class GeneralConfig {
 	public static int crucibleMaxCharges = 16;
 	public static boolean enableReEval = true;
 	public static boolean showGuiCrateFillPercentage = true;
+	public static boolean conveyorRandomSpawnYaw = false;
 	
 	public static boolean enable528 = false;
 	public static boolean enable528ReasimBoilers = true;
@@ -193,6 +194,8 @@ public class GeneralConfig {
 		conversionRateHeToRF = CommonConfig.createConfigDouble(config, CATEGORY_GENERAL, "1.35_conversionRateHeToRF", "One HE is (insert number) RF - <number> (double)", 1.0D);
 
 		hintPos = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.36_infoOverlayPosition", "Positions where the info overlay will appear (from 0 to 3). 0: Top left\n1: Top right\n2: Center right\n3: Center Left", 0);
+
+		conveyorRandomSpawnYaw = CommonConfig.createConfigBool(config, CATEGORY_GENERAL, "1.37_conveyorRandomSpawnYaw", "Randomly rotate items when they spawn on a conveyor (visual only)", false);
 
 		final String CATEGORY_528 = "528";
 
