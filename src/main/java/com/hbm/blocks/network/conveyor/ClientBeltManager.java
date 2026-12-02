@@ -14,6 +14,8 @@ public class ClientBeltManager {
 
     private final Map<Long, ClientBeltSegment> segmentsById = new HashMap<>();
     private final Map<BlockPos, ClientBeltSegment> segmentsByPos = new HashMap<>();
+    private final Map<Long, Float> lastItemYaw = new HashMap<>();
+    private static final int MAX_YAW_CACHE = 8192;
 
     private ClientBeltManager() {}
 
@@ -94,8 +96,21 @@ public class ClientBeltManager {
         return new ArrayList<>(segmentsById.values());
     }
 
+    /** Remembers the last rendered yaw so an item keeps its orientation when it moves to another segment. */
+    public void rememberYaw(long uid, float yaw) {
+        if (lastItemYaw.size() > MAX_YAW_CACHE) {
+            lastItemYaw.clear();
+        }
+        lastItemYaw.put(uid, yaw);
+    }
+
+    public Float getLastYaw(long uid) {
+        return lastItemYaw.get(uid);
+    }
+
     public void clear() {
         segmentsById.clear();
         segmentsByPos.clear();
+        lastItemYaw.clear();
     }
 }

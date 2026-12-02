@@ -111,6 +111,14 @@ public class ClientBeltSegment {
                         si.getRouteType(),
                         lateralOffset
                 );
+
+                Float previousYaw = ClientBeltManager.get().getLastYaw(si.getUniqueId());
+                if (previousYaw != null) {
+                    newItem.renderYaw = previousYaw;
+                    newItem.prevRenderYaw = previousYaw;
+                    newItem.yawInitialized = true;
+                }
+
                 itemMap.put(si.getUniqueId(), newItem);
                 if (newLane >= 0 && newLane < laneCount) {
                     lanes[newLane].add(newItem);

@@ -18,8 +18,14 @@ public class ClientBeltItem {
     public double renderLateral;
     public double prevRenderLateral;
 
+    public float renderYaw;
+    public float prevRenderYaw;
+    public float targetYaw;
+    public boolean yawInitialized;
+
     private static final double CORRECTION = 0.2D;
     private static final double LATERAL_CORRECTION = 0.15D;
+    private static final float YAW_CORRECTION = 0.25F;
 
     public ClientBeltItem(long uid, ItemStack stack, int lane, double progress, boolean stopped, int routeType, double lateralOffset) {
         this.uid = uid;
@@ -53,6 +59,17 @@ public class ClientBeltItem {
     public void tick(double speed, double limit) {
         this.prevRenderProgress = this.renderProgress;
         this.prevRenderLateral = this.renderLateral;
+        this.prevRenderYaw = this.renderYaw;
+
+        if (yawInitialized) {
+            float diff = wrapDegrees(targetYaw - renderYaw);
+            if (Math.abs(diff) < 0.5F) {
+                renderYaw = targetYaw;
+            } else {
+                renderYaw = wrapDegrees(renderYaw + diff * YAW_CORRECTION);
+            }
+        }
+
         if (stopped) return;
 
         this.renderProgress += speed;
@@ -73,11 +90,32 @@ public class ClientBeltItem {
         }
     }
 
+    /** Called by the renderer with the yaw implied by the current belt/route. */
+    public void setTargetYaw(float yaw) {
+        this.targetYaw = wrapDegrees(yaw);
+        if (!yawInitialized) {
+            this.renderYaw = this.targetYaw;
+            this.prevRenderYaw = this.targetYaw;
+            this.yawInitialized = true;
+        }
+    }
+
     public double getInterpolatedProgress(float partialTicks) {
         return prevRenderProgress + (renderProgress - prevRenderProgress) * partialTicks;
     }
 
     public double getInterpolatedLateral(float partialTicks) {
         return prevRenderLateral + (renderLateral - prevRenderLateral) * partialTicks;
+    }
+
+    public float getInterpolatedYaw(float partialTicks) {
+        if (!yawInitialized) return targetYaw;
+        return wrapDegrees(prevRenderYaw + wrapDegrees(renderYaw - prevRenderYaw) * partialTicks);
+    }
+
+    private static float wrapDegrees(float value) {
+        while (value <= -180.0F) value += 360.0F;
+        while (value > 180.0F) value -= 360.0F;
+        return value;
     }
 }

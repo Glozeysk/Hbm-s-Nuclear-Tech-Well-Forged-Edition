@@ -75,13 +75,23 @@ public class ConveyorRoute {
             return forwardYaw;
         }
 
-        double normalized = (localProgress - startProgress) / (endProgress - startProgress);
-        normalized = Math.max(0.0D, Math.min(1.0D, normalized));
+        double t = Math.max(startProgress, localProgress);
+        double delta = Math.min(0.01D, endProgress - t);
+        if (delta <= 1.0E-6D) {
+            return forwardYaw;
+        }
 
-        float turnAngle = (points[0][0] > 8) ? -45.0F : 45.0F;
-        float currentYaw = forwardYaw + turnAngle * (1.0F - (float) normalized);
+        Vec3d a = samplePosition(pos, facing, t);
+        Vec3d b = samplePosition(pos, facing, t + delta);
+        double dx = b.x - a.x;
+        double dz = b.z - a.z;
 
-        return currentYaw;
+        if (dx * dx + dz * dz < 1.0E-10D) {
+            return forwardYaw;
+        }
+
+        // Same convention as EntityMovingItem: south = 0, west = 90, north = 180, east = -90.
+        return (float) Math.toDegrees(-Math.atan2(dx, dz));
     }
 
     public float sampleScale(BlockPos pos, EnumFacing facing, double localProgress) {
@@ -117,8 +127,14 @@ public class ConveyorRoute {
         double mergeX = 8.0D;
         double mergeZ = 10.0D;
 
-        double currentX = entryX + (mergeX - entryX) * normalized;
-        double currentZ = entryZ + (mergeZ - entryZ) * normalized;
+        // Quadratic Bezier: tangent is lateral at the entry and forward at the merge,
+        // so the item actually follows an arc instead of a straight diagonal.
+        double controlX = mergeX;
+        double controlZ = entryZ;
+        double inv = 1.0D - normalized;
+
+        double currentX = inv * inv * entryX + 2.0D * inv * normalized * controlX + normalized * normalized * mergeX;
+        double currentZ = inv * inv * entryZ + 2.0D * inv * normalized * controlZ + normalized * normalized * mergeZ;
 
         return new double[]{currentX, currentZ};
     }
@@ -156,11 +172,11 @@ public class ConveyorRoute {
     }
 
     public static final ConveyorRoute RIGHT_ENTRY = new ConveyorRoute(new double[][]{
-            {14, 8}
+            {2, 8}
     }, 0.5D);
 
     public static final ConveyorRoute LEFT_ENTRY = new ConveyorRoute(new double[][]{
-            {2, 8}
+            {14, 8}
     }, 0.5D);
 
     public static ConveyorRoute getByType(int routeType) {

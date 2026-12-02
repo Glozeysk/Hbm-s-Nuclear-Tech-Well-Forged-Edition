@@ -133,13 +133,23 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
         BlockConveyor.CurveType curve = actualState.getValue(BlockConveyor.CURVE);
         EnumFacing fromConveyorToEjector = outputSide.getOpposite();
 
+        EnumFacing left = conveyorFacing.rotateYCCW();
+        EnumFacing right = conveyorFacing.rotateY();
+
+        int routeType = BeltItemData.ROUTE_FORWARD;
+        if (fromConveyorToEjector == right) {
+            routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
+        } else if (fromConveyorToEjector == left) {
+            routeType = BeltItemData.ROUTE_LEFT_ENTRY;
+        }
+
         if (curve != BlockConveyor.CurveType.NONE) {
             for(int lane = 0; lane < segment.getLaneCount(); lane++) {
                 BeltLane beltLane = segment.getLane(lane);
                 double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
 
                 if(beltLane.isSlotFree(slotProgress)) {
-                    int extracted = extractAndInsertToConveyor(segment, lane, slotProgress, BeltItemData.ROUTE_FORWARD);
+                    int extracted = extractAndInsertToConveyor(segment, lane, slotProgress, routeType);
                     if(extracted > 0) {
                         segment.markDirty();
                         return;
@@ -147,21 +157,13 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
                 }
             }
         } else {
-            EnumFacing left = conveyorFacing.rotateYCCW();
-            EnumFacing right = conveyorFacing.rotateY();
-
             int targetLane;
-            int routeType;
-
             if (fromConveyorToEjector == left) {
                 targetLane = 0;
-                routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
             } else if (fromConveyorToEjector == right) {
                 targetLane = segment.getLaneCount() - 1;
-                routeType = BeltItemData.ROUTE_LEFT_ENTRY;
             } else {
                 targetLane = 0;
-                routeType = BeltItemData.ROUTE_FORWARD;
             }
 
             BeltLane beltLane = segment.getLane(targetLane);

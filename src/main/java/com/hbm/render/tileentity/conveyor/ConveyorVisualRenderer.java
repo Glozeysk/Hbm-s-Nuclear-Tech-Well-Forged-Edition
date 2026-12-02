@@ -8,12 +8,14 @@ import com.hbm.blocks.network.conveyor.ClientBeltSegment;
 import com.hbm.blocks.network.conveyor.ConveyorRoute;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.util.EnumFacing;
@@ -62,12 +64,9 @@ public class ConveyorVisualRenderer {
         GlStateManager.pushMatrix();
         GlStateManager.translate(-camX, -camY, -camZ);
 
-        GlStateManager.enableLighting();
-        GlStateManager.enableLight(0);
-        GlStateManager.enableLight(1);
-        GlStateManager.enableColorMaterial();
-        GlStateManager.colorMaterial(GL11.GL_FRONT_AND_BACK, GL11.GL_AMBIENT_AND_DIFFUSE);
-        RenderHelper.enableStandardItemLighting();
+        // Ghost items must follow the world light, not the bright "inventory" light.
+        // They are lit by the world lightmap.
+        GlStateManager.disableLighting();
 
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableDepth();
@@ -78,6 +77,10 @@ public class ConveyorVisualRenderer {
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
 
         mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+
+        // RenderWorldLastEvent runs after the world pass, where the lightmap is
+        // normally disabled. Re-enable it so each item is lit by the world.
+        mc.entityRenderer.enableLightmap();
 
         for (ClientBeltSegment segment : segments) {
             List<ClientBeltItem> items = segment.getAllItems();
@@ -110,8 +113,8 @@ public class ConveyorVisualRenderer {
 
                 double interpLateral = item.getInterpolatedLateral(pt);
                 Vec3d wp = conveyor.getWorldPosition(blockPos, facing, interpLateral, localProgress);
-                float forwardYaw = (float) Math.toDegrees(Math.atan2(facing.getXOffset(), facing.getZOffset()));
-                float yaw = forwardYaw;
+                float forwardYaw = yawFromFacing(facing);
+                float targetYaw = forwardYaw;
 
                 if (item.routeType != BeltItemData.ROUTE_FORWARD) {
                     if (isDouble) {
@@ -132,30 +135,37 @@ public class ConveyorVisualRenderer {
                             ConveyorRoute route = ConveyorRoute.getByType(item.routeType);
                             if (route != null) {
                                 wp = route.samplePosition(blockPos, facing, localProgress);
-                                yaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
+                                targetYaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
                             }
                         }
                     } else {
                         ConveyorRoute route = ConveyorRoute.getByType(item.routeType);
                         if (route != null && localProgress < route.getMergeProgress()) {
                             wp = route.samplePosition(blockPos, facing, localProgress);
-                            yaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
+                            targetYaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
                         }
                     }
                 }
 
-                int combinedLight = world.getCombinedLight(blockPos, 0);
+                item.setTargetYaw(targetYaw);
+                ClientBeltManager.get().rememberYaw(item.uid, item.renderYaw);
+                float yaw = item.getInterpolatedYaw(pt);
+
+                // Use the world lightmap for the item so it darkens at night and
+                // brightens near lamps instead of always rendering at full brightness.
+                BlockPos lightPos = new BlockPos(wp.x, wp.y, wp.z);
+                int combinedLight = world.getCombinedLight(lightPos, 0);
                 int lightMapX = combinedLight % 65536;
                 int lightMapY = combinedLight / 65536;
+                int tint = -1;
 
                 boolean isBlock = item.stack.getItem() instanceof ItemBlock;
 
                 GlStateManager.pushMatrix();
                 GlStateManager.translate(wp.x, wp.y, wp.z);
-                GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+                // Minecraft yaw grows clockwise; model rotation grows counter-clockwise.
+                GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
                 GlStateManager.scale(0.4F, 0.4F, 0.4F);
-
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightMapX, lightMapY);
 
                 if (isBlock) {
                     GlStateManager.translate(0.0F, 0.25F, 0.0F);
@@ -166,14 +176,48 @@ public class ConveyorVisualRenderer {
 
                 IBakedModel model = mc.getRenderItem().getItemModelWithOverrides(item.stack, world, null);
                 model = ForgeHooksClient.handleCameraTransforms(model, TransformType.FIXED, false);
-                mc.getRenderItem().renderItem(item.stack, model);
+
+                if (model.isBuiltInRenderer()) {
+                    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightMapX, lightMapY);
+                    mc.getRenderItem().renderItem(item.stack, model);
+                } else {
+                    GlStateManager.pushMatrix();
+                    GlStateManager.translate(-0.5F, -0.5F, -0.5F);
+
+                    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightMapX, lightMapY);
+
+                    // Render the baked model directly so Forge's emissive-item path
+                    // cannot override the world lightmap with full brightness.
+                    Tessellator tessellator = Tessellator.getInstance();
+                    BufferBuilder buffer = tessellator.getBuffer();
+                    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
+                    for (EnumFacing modelFacing : EnumFacing.values()) {
+                        mc.getRenderItem().renderQuads(buffer, model.getQuads(null, modelFacing, 0L), tint, item.stack);
+                    }
+                    mc.getRenderItem().renderQuads(buffer, model.getQuads(null, null, 0L), tint, item.stack);
+                    tessellator.draw();
+
+                    GlStateManager.popMatrix();
+                }
 
                 GlStateManager.popMatrix();
             }
         }
 
-        RenderHelper.disableStandardItemLighting();
+        mc.entityRenderer.disableLightmap();
         GlStateManager.disableRescaleNormal();
+        GlStateManager.enableLighting();
         GlStateManager.popMatrix();
+    }
+
+    /** Matches EntityMovingItem's yaw convention: south = 0, west = 90, north = 180, east = -90. */
+    private static float yawFromFacing(EnumFacing facing) {
+        switch (facing) {
+            case SOUTH: return 0.0F;
+            case WEST: return 90.0F;
+            case NORTH: return 180.0F;
+            case EAST: return -90.0F;
+            default: return 0.0F;
+        }
     }
 }

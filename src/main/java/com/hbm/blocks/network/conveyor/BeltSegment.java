@@ -212,10 +212,11 @@ public class BeltSegment {
                 } else {
                     EnumFacing left = nextFacing.rotateYCCW();
                     EnumFacing right = nextFacing.rotateY();
+                    EnumFacing sourceSide = direction.getOpposite();
 
-                    if (direction == right) {
+                    if (sourceSide == right) {
                         routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
-                    } else if (direction == left) {
+                    } else if (sourceSide == left) {
                         routeType = BeltItemData.ROUTE_LEFT_ENTRY;
                     }
 

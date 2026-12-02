@@ -131,23 +131,22 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
                 if (blockIndex >= 0) {
                     BlockConveyor conveyor = (BlockConveyor) targetBlock;
                     EnumFacing conveyorFacing = conveyor.getLaneFacing(world, pos.offset(dir));
-                    net.minecraft.block.state.IBlockState state = world.getBlockState(pos.offset(dir));
-                    net.minecraft.block.state.IBlockState actualState = conveyor.getActualState(state, world, pos.offset(dir));
-                    BlockConveyor.CurveType curve = actualState.getValue(BlockConveyor.CURVE);
                     EnumFacing fromConveyorToRouter = dir.getOpposite();
 
-                    int targetLane = sourceLane < segment.getLaneCount() ? sourceLane : 0;
+                    int targetLane;
                     int routeType = BeltItemData.ROUTE_FORWARD;
 
-                    if (curve == BlockConveyor.CurveType.NONE) {
-                        EnumFacing left = conveyorFacing.rotateYCCW();
-                        EnumFacing right = conveyorFacing.rotateY();
+                    EnumFacing left = conveyorFacing.rotateYCCW();
+                    EnumFacing right = conveyorFacing.rotateY();
 
-                        if (fromConveyorToRouter == left) {
-                            routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
-                        } else if (fromConveyorToRouter == right) {
-                            routeType = BeltItemData.ROUTE_LEFT_ENTRY;
-                        }
+                    if (fromConveyorToRouter == right) {
+                        routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
+                        targetLane = segment.getLaneCount() - 1;
+                    } else if (fromConveyorToRouter == left) {
+                        routeType = BeltItemData.ROUTE_LEFT_ENTRY;
+                        targetLane = 0;
+                    } else {
+                        targetLane = sourceLane < segment.getLaneCount() ? sourceLane : 0;
                     }
 
                     BeltLane beltLane = segment.getLane(targetLane);
