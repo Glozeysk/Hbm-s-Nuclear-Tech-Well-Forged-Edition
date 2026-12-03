@@ -85,8 +85,11 @@ public class CraftingManager {
 		addRecipeAuto(new ItemStack(ModItems.pellet_coal, 1), new Object[] { "PFP", "FOF", "PFP", 'P', COAL.dust(), 'F', Items.FLINT, 'O', ModBlocks.gravel_obsidian });
 
 		addRecipeAuto(new ItemStack(ModBlocks.marker_structure, 1), new Object[] { "L", "G", "R", 'L', LAPIS.dust(), 'G', Items.GLOWSTONE_DUST, 'R', Blocks.REDSTONE_TORCH });
-		addRecipeAuto(new ItemStack(ModBlocks.conveyor_chute, 3), new Object[] { "IGI", "IGI", "ICI" , 'I', IRON.ingot(), 'G', ModBlocks.steel_grate, 'C', ModBlocks.conveyor });
-		addRecipeAuto(new ItemStack(ModBlocks.conveyor_lift, 3), new Object[] { "IGI", "IGI", "ICI" , 'I', IRON.ingot(), 'G', ModBlocks.chain, 'C', ModBlocks.conveyor });
+		
+		addShapelessAuto(new ItemStack(ModBlocks.conveyor_vertical, 1), new Object[] { ModBlocks.barrel_iron, ModBlocks.conveyor });
+		addShapelessAuto(new ItemStack(ModBlocks.conveyor_vertical_fast, 1), new Object[] { ModBlocks.barrel_iron, ModBlocks.conveyor_express });
+		addShapelessAuto(new ItemStack(ModBlocks.conveyor_vertical_double, 1), new Object[] { ModBlocks.barrel_iron, ModBlocks.conveyor_double });
+		addShapelessAuto(new ItemStack(ModBlocks.conveyor_vertical_double_fast, 1), new Object[] { ModBlocks.barrel_iron, ModBlocks.conveyor_double_express });
 		
 		Object[] craneCasing = new Object[] {
 				Blocks.STONEBRICK, 1,

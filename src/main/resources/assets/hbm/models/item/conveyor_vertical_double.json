@@ -1,0 +1,8 @@
+{
+	"parent": "hbm:block/conveyor_vertical",
+	"textures": {
+		"side": "hbm:blocks/conveyor_vertical_side_double_up",
+		"top": "hbm:blocks/crane_in",
+		"bottom": "hbm:blocks/crane_out"
+	}
+}

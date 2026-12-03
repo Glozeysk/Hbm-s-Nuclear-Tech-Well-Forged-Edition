@@ -1,0 +1,23 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"particle": "hbm:blocks/conveyor_vertical_side_none",
+		"side": "hbm:blocks/conveyor_vertical_side_none",
+		"top": "hbm:blocks/crane_top",
+		"bottom": "hbm:blocks/crane_top"
+	},
+	"elements": [
+		{
+			"from": [2, 0, 2],
+			"to": [14, 16, 14],
+			"faces": {
+				"north": { "texture": "#side", "uv": [0, 0, 16, 16] },
+				"south": { "texture": "#side", "uv": [0, 0, 16, 16] },
+				"east": { "texture": "#side", "uv": [0, 0, 16, 16] },
+				"west": { "texture": "#side", "uv": [0, 0, 16, 16] },
+				"up": { "texture": "#top", "uv": [0, 0, 16, 16], "cullface": "up" },
+				"down": { "texture": "#bottom", "uv": [0, 0, 16, 16], "cullface": "down" }
+			}
+		}
+	]
+}

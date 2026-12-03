@@ -603,6 +603,7 @@ public class MainRegistry {
 		NetworkRegistry.INSTANCE.registerGuiHandler(instance, new GuiHandler());
 		GameRegistry.registerTileEntity(TileEntityCraneRouter.class, new ResourceLocation(RefStrings.MODID, "crane_router"));
 		GameRegistry.registerTileEntity(TileEntityConveyor.class, new ResourceLocation(RefStrings.MODID, "tile_conveyor"));
+		GameRegistry.registerTileEntity(TileEntityConveyorVertical.class, new ResourceLocation(RefStrings.MODID, "tile_conveyor_vertical"));
 		GameRegistry.registerTileEntity(TileEntityDummy.class, new ResourceLocation(RefStrings.MODID, "tileentity_dummy"));
 		GameRegistry.registerTileEntity(TileEntityMachineAssembler.class, new ResourceLocation(RefStrings.MODID, "tileentity_machine_assembler"));
 		GameRegistry.registerTileEntity(TileEntityMachineAssembly.class, new ResourceLocation(RefStrings.MODID, "tileentity_machine_assembly"));

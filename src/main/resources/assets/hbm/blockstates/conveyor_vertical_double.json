@@ -1,0 +1,40 @@
+{
+	"forge_marker": 1,
+	"defaults": {
+		"model": "hbm:conveyor_vertical"
+	},
+	"variants": {
+		"mode=none": {
+			"model": "hbm:conveyor_vertical",
+			"textures": {
+				"side": "hbm:blocks/conveyor_vertical_side_none",
+				"top": "hbm:blocks/crane_top",
+				"bottom": "hbm:blocks/crane_top"
+			}
+		},
+		"mode=up": {
+			"model": "hbm:conveyor_vertical",
+			"textures": {
+				"side": "hbm:blocks/conveyor_vertical_side_double_up",
+				"top": "hbm:blocks/crane_in",
+				"bottom": "hbm:blocks/crane_out"
+			}
+		},
+		"mode=down": {
+			"model": "hbm:conveyor_vertical",
+			"textures": {
+				"side": "hbm:blocks/conveyor_vertical_side_double_down",
+				"top": "hbm:blocks/crane_out",
+				"bottom": "hbm:blocks/crane_in"
+			}
+		},
+		"inventory": [{
+			"model": "hbm:conveyor_vertical",
+			"textures": {
+				"side": "hbm:blocks/conveyor_vertical_side_double_up",
+				"top": "hbm:blocks/crane_in",
+				"bottom": "hbm:blocks/crane_out"
+			}
+		}]
+	}
+}

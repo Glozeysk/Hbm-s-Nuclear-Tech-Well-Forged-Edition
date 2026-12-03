@@ -157,6 +157,16 @@ public class BlockConveyorChute extends BlockConveyor {
         return new BlockStateContainer(this, new IProperty[]{FACING, TYPE});
     }
 
+    /**
+     * The legacy chute/lift blockstate only contains facing/type. The inherited
+     * BlockConveyor#getActualState tries to set the CURVE property, which caused
+     * a crash when breaking old chute/lift blocks (block destroy particles).
+     */
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state;
+    }
+
     @Override
     public int getMetaFromState(IBlockState state) {
         return (state.getValue(FACING).getIndex() - 2) + (state.getValue(TYPE) << 2);

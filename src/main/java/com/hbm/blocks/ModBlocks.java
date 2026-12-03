@@ -1172,6 +1172,11 @@ public class ModBlocks {
 	public static final Block conveyor_express = new BlockConveyorExpress(Material.IRON, "conveyor_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
 	public static final Block conveyor_double_express = new BlockConveyorDoubleExpress(Material.IRON, "conveyor_double_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
 
+	public static final Block conveyor_vertical = new BlockConveyorVertical(Material.IRON, "conveyor_vertical", 0.0625D, 1).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_vertical_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_fast", 0.1875D, 1).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_vertical_double = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double", 0.0625D, 2).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_vertical_double_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double_fast", 0.1875D, 2).setCreativeTab(MainRegistry.machineTab);
+
 	public static final Block conveyor_chute = new BlockConveyorChute(Material.IRON, "conveyor_chute").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
 	public static final Block conveyor_lift = new BlockConveyorLift(Material.IRON, "conveyor_lift").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
 
