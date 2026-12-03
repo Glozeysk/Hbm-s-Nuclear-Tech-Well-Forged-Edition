@@ -3,11 +3,13 @@ package com.hbm.blocks.machine;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 import com.hbm.tileentity.machine.oil.TileEntityMachinePumpjack;
 
 import net.minecraft.block.BlockContainer;
@@ -121,33 +123,32 @@ public class MachinePumpjack extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.pumpjackDimensionEast, ModBlocks.dummy_block_pumpjack);
 
 				//
-				DummyBlockPumpjack.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(-2, 0, 1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(-2, 0, 1));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-2, 0, -1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-2, 0, -1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-4, 0, 1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(-4, 0, 1));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-4, 0, -1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(-4, 0, -1));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockPumpjack.safeBreak = false;
-				//
+				DummyBlockBase.safeBreak = false;
 
 			} else
 				world.destroyBlock(pos, true);
@@ -156,33 +157,32 @@ public class MachinePumpjack extends BlockContainer implements IMultiBlock {
 			if(MultiblockHandler.checkSpace(world, pos, MultiblockHandler.pumpjackDimensionSouth)) {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.pumpjackDimensionSouth, ModBlocks.dummy_block_pumpjack);
 
-				//
-				DummyBlockPumpjack.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(1, 0, -2), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(1, 0, -2));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, -2), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-1, 0, -2));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(1, 0, -4), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(1, 0, -4));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, -4), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(-1, 0, -4));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockPumpjack.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -193,32 +193,32 @@ public class MachinePumpjack extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.pumpjackDimensionWest, ModBlocks.dummy_block_pumpjack);
 
 				//
-				DummyBlockPumpjack.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(2, 0, 1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(2, 0, 1));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(2, 0, -1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(2, 0, -1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(4, 0, 1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(4, 0, 1));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(4, 0, -1), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(4, 0, -1));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockPumpjack.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -228,33 +228,32 @@ public class MachinePumpjack extends BlockContainer implements IMultiBlock {
 			if(MultiblockHandler.checkSpace(world, pos, MultiblockHandler.pumpjackDimensionNorth)) {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.pumpjackDimensionNorth, ModBlocks.dummy_block_pumpjack);
 
-				//
-				DummyBlockPumpjack.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(1, 0, 2), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(1, 0, 2));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, 2), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-1, 0, 2));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(1, 0, 4), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(1, 0, 4));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, 4), ModBlocks.dummy_port_pumpjack.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(-1, 0, 4));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockPumpjack.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -265,6 +264,25 @@ public class MachinePumpjack extends BlockContainer implements IMultiBlock {
 	@Override
 	protected BlockStateContainer createBlockState() {
 		return new BlockStateContainer(this, new IProperty[] { FACING });
+	}
+
+	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		int i = MathHelper.floor(player.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
+		EnumFacing facing = player.getHorizontalFacing().getOpposite();
+		int[] dimensions;
+
+		if(i == 0) {
+			dimensions = MultiblockHandler.pumpjackDimensionEast;
+		} else if(i == 1) {
+			dimensions = MultiblockHandler.pumpjackDimensionSouth;
+		} else if(i == 2) {
+			dimensions = MultiblockHandler.pumpjackDimensionWest;
+		} else {
+			dimensions = MultiblockHandler.pumpjackDimensionNorth;
+		}
+
+		return MultiblockPlacement.create(this, world, pos, facing, facing.getIndex(), dimensions);
 	}
 
 	@Override

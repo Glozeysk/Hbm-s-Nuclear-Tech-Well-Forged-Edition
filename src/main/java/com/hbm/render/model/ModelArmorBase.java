@@ -12,10 +12,13 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.util.EnumHandSide;
+import net.minecraft.util.ResourceLocation;
 
-public class ModelArmorBase extends ModelBiped {
+public class ModelArmorBase extends ModelBiped implements IFirstPersonArmProvider {
 
     int type;
+    protected ResourceLocation firstPersonArmTexture;
 
     ModelRendererObj head;
     ModelRendererObj body;
@@ -37,6 +40,20 @@ public class ModelArmorBase extends ModelBiped {
         rightLeg = new ModelRendererObj(null).setRotationPoint(-1.9F, 12.0F, 0.0F);
         leftFoot = new ModelRendererObj(null).setRotationPoint(1.9F, 12.0F, 0.0F);
         rightFoot = new ModelRendererObj(null).setRotationPoint(-1.9F, 12.0F, 0.0F);
+    }
+
+    @Override
+    public ResourceLocation getFirstPersonArmTexture() {
+        return firstPersonArmTexture;
+    }
+
+    @Override
+    public void renderFirstPersonArm(EnumHandSide side, float scale) {
+        ModelRendererObj arm = side == EnumHandSide.RIGHT ? rightArm : leftArm;
+        arm.rotateAngleX = 0.0F;
+        arm.rotateAngleY = 0.0F;
+        arm.rotateAngleZ = 0.0F;
+        arm.render(scale);
     }
 
     private static void syncFromModel(ModelRenderer target, ModelRenderer source) {

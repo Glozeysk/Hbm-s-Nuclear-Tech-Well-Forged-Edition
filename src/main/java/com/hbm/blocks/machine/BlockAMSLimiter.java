@@ -1,11 +1,13 @@
 package com.hbm.blocks.machine;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntityAMSLimiter;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockHorizontal;
@@ -72,20 +74,20 @@ public class BlockAMSLimiter extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.AMSLimiterDimensionEast, ModBlocks.dummy_block_ams_limiter);
 				
 				//
-				DummyBlockAMSLimiter.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(2, 0, 0), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(2, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-2, 0, 0), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-2, 0, 0));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAMSLimiter.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -96,20 +98,20 @@ public class BlockAMSLimiter extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.AMSLimiterDimensionSouth, ModBlocks.dummy_block_ams_limiter);
 				
 				//
-				DummyBlockAMSLimiter.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, 2), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, 2));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(0, 0, -2), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(0, 0, -2));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAMSLimiter.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -120,20 +122,20 @@ public class BlockAMSLimiter extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.AMSLimiterDimensionWest, ModBlocks.dummy_block_ams_limiter);
 				
 				//
-				DummyBlockAMSLimiter.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(2, 0, 0), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(2, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-2, 0, 0), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-2, 0, 0));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAMSLimiter.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -144,20 +146,20 @@ public class BlockAMSLimiter extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.AMSLimiterDimensionNorth, ModBlocks.dummy_block_ams_limiter);
 				
 				//
-				DummyBlockAMSLimiter.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, 2), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, 2));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(0, 0, -2), ModBlocks.dummy_port_ams_limiter.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(0, 0, -2));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAMSLimiter.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -200,6 +202,24 @@ public class BlockAMSLimiter extends BlockContainer implements IMultiBlock {
 		return new BlockStateContainer(this, new IProperty[]{FACING});
 	}
 	
+	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		EnumFacing facing = player.getHorizontalFacing().getOpposite().rotateY();
+		int[] dimensions;
+
+		if(facing == EnumFacing.EAST) {
+			dimensions = MultiblockHandler.AMSLimiterDimensionEast;
+		} else if(facing == EnumFacing.SOUTH) {
+			dimensions = MultiblockHandler.AMSLimiterDimensionSouth;
+		} else if(facing == EnumFacing.WEST) {
+			dimensions = MultiblockHandler.AMSLimiterDimensionWest;
+		} else {
+			dimensions = MultiblockHandler.AMSLimiterDimensionNorth;
+		}
+
+		return MultiblockPlacement.create(this, world, pos, facing, facing.getIndex(), dimensions);
+	}
+
 	@Override
 	public int getMetaFromState(IBlockState state) {
 		return ((EnumFacing)state.getValue(FACING)).getIndex();

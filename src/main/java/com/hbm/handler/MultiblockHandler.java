@@ -1,24 +1,15 @@
 package com.hbm.handler;
 
 import com.hbm.interfaces.IDummy;
-import com.hbm.main.MainRegistry;
-import com.hbm.packet.PacketDispatcher;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockPos.MutableBlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.NetworkRegistry;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 public class MultiblockHandler {
 
@@ -126,28 +117,36 @@ public class MultiblockHandler {
 		
 		return placable;
 	}
-	
+
 	public static boolean fillUp(World world, BlockPos pos, int[] i, Block block) {
 		boolean placable = true;
 		MutableBlockPos replace = new BlockPos.MutableBlockPos();
 		int x = pos.getX();
 		int y = pos.getY();
 		int z = pos.getZ();
+
+		TileEntity coreTE = world.getTileEntity(pos);
+
 		for(int a = x - i[1]; a <= x + i[0]; a++) {
 			for(int b = y - i[3]; b <= y + i[2]; b++) {
 				for(int c = z - i[5]; c <= z + i[4]; c++) {
 					if(!(a == x && b == y && c == z)) {
-						world.setBlockState(replace.setPos(a, b, c), block.getDefaultState());
-						TileEntity te = world.getTileEntity(replace.setPos(a, b, c));
+						BlockPos dummyPos = new BlockPos(a, b, c);
+						world.setBlockState(dummyPos, block.getDefaultState());
+						TileEntity te = world.getTileEntity(dummyPos);
 						if(te instanceof TileEntityDummy) {
 							TileEntityDummy dummy = (TileEntityDummy)te;
-							dummy.target = pos;
+							dummy.setTarget(pos);
+
+							if (coreTE instanceof com.hbm.tileentity.TileEntityMachineBase) {
+								((com.hbm.tileentity.TileEntityMachineBase) coreTE).dummyBlocks.add(dummyPos);
+							}
 						}
 					}
 				}
 			}
 		}
-		
+
 		return placable;
 	}
 	

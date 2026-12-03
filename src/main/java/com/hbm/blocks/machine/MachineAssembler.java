@@ -3,11 +3,13 @@ package com.hbm.blocks.machine;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 import com.hbm.tileentity.machine.TileEntityMachineAssembler;
 
 import net.minecraft.block.BlockContainer;
@@ -17,6 +19,7 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -92,32 +95,32 @@ public class MachineAssembler extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.assemblerDimensionEast, ModBlocks.dummy_block_assembler);
 
 				//
-				DummyBlockAssembler.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(-1, 0, 0), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(-1, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, 1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-1, 0, 1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(2, 0, 0), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(2, 0, 0));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(2, 0, 1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(2, 0, 1));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAssembler.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -129,32 +132,32 @@ public class MachineAssembler extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.assemblerDimensionSouth, ModBlocks.dummy_block_assembler);
 
 				//
-				DummyBlockAssembler.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, -1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, -1));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, -1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(-1, 0, -1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(0, 0, 2), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(0, 0, 2));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-1, 0, 2), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(-1, 0, 2));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAssembler.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -166,32 +169,32 @@ public class MachineAssembler extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.assemblerDimensionWest, ModBlocks.dummy_block_assembler);
 
 				//
-				DummyBlockAssembler.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(1, 0, 0), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(1, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(1, 0, -1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(1, 0, -1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-2, 0, 0), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(-2, 0, 0));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(-2, 0, -1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(-2, 0, -1));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAssembler.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -203,32 +206,32 @@ public class MachineAssembler extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.assemblerDimensionNorth, ModBlocks.dummy_block_assembler);
 
 				//
-				DummyBlockAssembler.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, 1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, 1));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(1, 0, 1), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te2 = world.getTileEntity(pos.add(1, 0, 1));
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(0, 0, -2), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te3 = world.getTileEntity(pos.add(0, 0, -2));
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				world.setBlockState(pos.add(1, 0, -2), ModBlocks.dummy_port_assembler.getDefaultState());
 				TileEntity te4 = world.getTileEntity(pos.add(1, 0, -2));
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy) te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockAssembler.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 
 			} else
@@ -254,6 +257,29 @@ public class MachineAssembler extends BlockContainer implements IMultiBlock {
 	@Override
 	protected BlockStateContainer createBlockState() {
 		return new BlockStateContainer(this, new IProperty[] { FACING });
+	}
+
+	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		int i = MathHelper.floor(player.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
+		EnumFacing facing;
+		int[] dimensions;
+
+		if(i == 0) {
+			facing = EnumFacing.EAST;
+			dimensions = MultiblockHandler.assemblerDimensionEast;
+		} else if(i == 1) {
+			facing = EnumFacing.SOUTH;
+			dimensions = MultiblockHandler.assemblerDimensionSouth;
+		} else if(i == 2) {
+			facing = EnumFacing.WEST;
+			dimensions = MultiblockHandler.assemblerDimensionWest;
+		} else {
+			facing = EnumFacing.NORTH;
+			dimensions = MultiblockHandler.assemblerDimensionNorth;
+		}
+
+		return MultiblockPlacement.create(this, world, pos, facing, facing.getIndex(), dimensions);
 	}
 
 	@Override

@@ -2,24 +2,18 @@ package com.hbm.blocks.machine;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
-import com.hbm.handler.MultiblockHandler;
 import com.hbm.handler.MultiblockHandlerXR;
-import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.TileEntityProxyCombo;
-import com.hbm.tileentity.machine.TileEntityDummy;
 import com.hbm.tileentity.machine.oil.TileEntityMachineFrackingTower;
 import com.hbm.lib.ForgeDirection;
 
-import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -49,6 +43,16 @@ public class MachineFrackingTower extends BlockDummyable {
     @Override
     public int[] getDimensions() {
         return new int[] {3, 0, 0, 0, 0, 0};
+    }
+
+    @Override
+    public int[][] getAllDimensions() {
+        return new int[][] {
+                getDimensions(),
+                new int[] {1, 0, 3, 3, 3, 3, 0, 2, 0},
+                new int[] {10, -4, 2, 2, 2, 2},
+                new int[] {24, -9, 1, 1, 1, 1}
+        };
     }
 
     @Override

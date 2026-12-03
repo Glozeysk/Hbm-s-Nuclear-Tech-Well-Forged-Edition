@@ -13,6 +13,7 @@ public class ModelArmorHEV extends ModelArmorBase {
 
 	public ModelArmorHEV(int type) {
 		super(type);
+		this.firstPersonArmTexture = ResourceManager.hev_arm;
 
 		head = new ModelRendererObj(ResourceManager.armor_hev, "Head");
 		body = new ModelRendererObj(ResourceManager.armor_hev, "Body");

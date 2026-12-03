@@ -1,0 +1,10 @@
+Power armor equip sound effects
+================================
+
+The equip sounds are converted from the user-provided reference recordings:
+
+  1629009162_bbb3d32bab026ef.mp3
+  1629009928_11986c2f439eb45.mp3
+
+They were converted to mono 44.1 kHz OGG Vorbis without additional
+processing. One of them is picked at random when power armor is equipped.

@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.items.ModItems;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.ArmorOverlayRenderer;
 import com.hbm.render.RenderHelper;
 
 import net.minecraft.client.Minecraft;
@@ -66,22 +67,6 @@ public class ArmorHazmat extends ItemArmor {
 	public void renderHelmetOverlay(ItemStack stack, EntityPlayer player, ScaledResolution resolution, float partialTicks) {
 		if(this != ModItems.hazmat_helmet && this != ModItems.hazmat_paa_helmet)
     		return;
-		GlStateManager.disableDepth();
-        GL11.glDepthMask(false);
-        OpenGlHelper.glBlendFunc(770, 771, 1, 0);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        GlStateManager.disableAlpha();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(hazmatBlur);
-        RenderHelper.startDrawingTexturedQuads();
-        RenderHelper.addVertexWithUV(0.0D, (double)resolution.getScaledHeight(), -90.0D, 0.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), (double)resolution.getScaledHeight(), -90.0D, 1.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), 0.0D, -90.0D, 1.0D, 0.0D);
-        RenderHelper.addVertexWithUV(0.0D, 0.0D, -90.0D, 0.0D, 0.0D);
-        RenderHelper.draw();
-        GL11.glDepthMask(true);
-        GlStateManager.enableDepth();
-        GlStateManager.enableAlpha();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-		super.renderHelmetOverlay(stack, player, resolution, partialTicks);
+		ArmorOverlayRenderer.render(stack, player, resolution, partialTicks);
 	}
 }

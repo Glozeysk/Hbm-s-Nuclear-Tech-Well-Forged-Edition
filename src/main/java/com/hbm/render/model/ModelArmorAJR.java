@@ -13,6 +13,7 @@ public class ModelArmorAJR extends ModelArmorBase {
 
 	public ModelArmorAJR(int type) {
 		super(type);
+		this.firstPersonArmTexture = ResourceManager.ajr_arm;
 
 		head = new ModelRendererObj(ResourceManager.armor_ajr, "Head");
 		body = new ModelRendererObj(ResourceManager.armor_ajr, "Body");

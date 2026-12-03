@@ -13,6 +13,7 @@ public class ModelArmorT51 extends ModelArmorBase {
 
     public ModelArmorT51(int type) {
         super(type);
+        this.firstPersonArmTexture = ResourceManager.t51_arm;
 
         head = new ModelRendererObj(ResourceManager.armor_t51, "Helmet");
         body = new ModelRendererObj(ResourceManager.armor_t51, "Chest");

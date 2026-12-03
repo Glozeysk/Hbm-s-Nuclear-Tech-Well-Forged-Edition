@@ -3,11 +3,13 @@ package com.hbm.blocks.machine;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 import com.hbm.tileentity.machine.TileEntityMachineReactorSmall;
 
 import net.minecraft.block.BlockContainer;
@@ -93,26 +95,31 @@ public class MachineReactorSmall extends BlockContainer implements IMultiBlock {
 	public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
 		if(MultiblockHandler.checkSpace(world, pos, MultiblockHandler.reactorSmallDimension)) {
 
-			DummyBlockMachine.safeBreak = true;
+			DummyBlockBase.safeBreak = true;
 			world.setBlockState(pos.up(1), ModBlocks.dummy_block_reactor_small.getDefaultState());
 			TileEntity te = world.getTileEntity(pos.up(1));
 			if(te instanceof TileEntityDummy) {
 				TileEntityDummy dummy = (TileEntityDummy)te;
-				dummy.target = pos;
+				dummy.setTarget(pos);
 			}
 			world.setBlockState(pos.up(2), ModBlocks.dummy_port_reactor_small.getDefaultState());
 			TileEntity te2 = world.getTileEntity(pos.up(2));
 			if(te2 instanceof TileEntityDummy) {
 				TileEntityDummy dummy = (TileEntityDummy)te2;
-				dummy.target = pos;
+				dummy.setTarget(pos);
 			}
-			DummyBlockMachine.safeBreak = false;
+			DummyBlockBase.safeBreak = false;
 			//
 			
 		} else
 			world.destroyBlock(pos, true);
 	}
 	
+	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		return MultiblockPlacement.create(this, world, pos, EnumFacing.NORTH, 0, MultiblockHandler.reactorSmallDimension);
+	}
+
 	@Override
 	public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
 		if(world.isRemote)

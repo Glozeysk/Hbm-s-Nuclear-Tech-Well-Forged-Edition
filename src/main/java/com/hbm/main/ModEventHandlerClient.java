@@ -7,6 +7,7 @@ import java.util.Map.Entry;
 
 import com.hbm.blocks.generic.ItemBlockStorageCrate;
 import com.hbm.handler.*;
+import com.hbm.render.world.MultiblockPlacementBoundary;
 import com.hbm.items.tool.ItemToolAbility;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -20,24 +21,26 @@ import org.lwjgl.util.glu.Project;
 import baubles.api.BaublesApi;
 
 import com.google.common.collect.Queues;
+import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ILookOverlay;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.TrappedBrick.Trap;
 import com.hbm.capability.HbmCapability;
+import com.hbm.capability.HbmLivingProps;
 import com.hbm.capability.HbmLivingCapability.EntityHbmPropsProvider;
 import com.hbm.config.GeneralConfig;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
 import com.hbm.entity.siege.SiegeTier;
 import com.hbm.flashlight.Flashlight;
-import com.hbm.forgefluid.SpecialContainerFillLists.EnumCanister;
-import com.hbm.forgefluid.SpecialContainerFillLists.EnumCell;
-import com.hbm.forgefluid.SpecialContainerFillLists.EnumGasCanister;
+import com.hbm.forgefluid.HbmFluid;
+import com.hbm.forgefluid.HbmFluidContainer;
 import com.hbm.interfaces.IConstantRenderer;
 import com.hbm.interfaces.ICustomSelectionBox;
 import com.hbm.interfaces.IHasCustomModel;
 import com.hbm.interfaces.IHoldableWeapon;
 import com.hbm.interfaces.IItemHUD;
+import com.hbm.interfaces.IMultiBlock;
 import com.hbm.interfaces.IPostRender;
 import com.hbm.interfaces.Spaghetti;
 import com.hbm.inventory.AssemblerRecipes;
@@ -46,6 +49,7 @@ import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.RecipesCommon.NbtComparableStack;
 import com.hbm.inventory.gui.GUIArmorTable;
 import com.hbm.items.ModItems;
+import com.hbm.items.armor.ArmorFSBPowered;
 import com.hbm.items.armor.ItemArmorMod;
 import com.hbm.items.armor.JetpackBase;
 import com.hbm.items.gear.ArmorFSB;
@@ -172,6 +176,7 @@ import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
@@ -224,11 +229,36 @@ public class ModEventHandlerClient {
 
 	public static Set<EntityLivingBase> specialDeathEffectEntities = new HashSet<>();
 	public static ArrayDeque<ParticleFirstPerson> firstPersonAuxParticles = Queues.newArrayDeque();
+	private static final ArrayDeque<RadiationPixelFlash> radiationPixelFlashes = new ArrayDeque<>();
 
 	public static float deltaMouseX;
 	public static float deltaMouseY;
 	
 	public static float currentFOV = 70;
+
+	private static class RadiationPixelFlash {
+		private final int x;
+		private final int y;
+		private final int width;
+		private final int height;
+		private final float r;
+		private final float g;
+		private final float b;
+		private final float alpha;
+		private final long endTime;
+
+		private RadiationPixelFlash(int x, int y, int width, int height, float r, float g, float b, float alpha, long lifetimeMs) {
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+			this.r = r;
+			this.g = g;
+			this.b = b;
+			this.alpha = alpha;
+			this.endTime = System.currentTimeMillis() + lifetimeMs;
+		}
+	}
 	
 	public static void updateMouseDelta() {
 		Minecraft mc = Minecraft.getMinecraft();
@@ -272,29 +302,13 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void registerModels(ModelRegistryEvent event) {
 
-		int i = 0;
-		ResourceLocation[] list = new ResourceLocation[EnumCanister.values().length];
-		for(EnumCanister e : EnumCanister.values()) {
-			list[i] = e.getResourceLocation();
-			i++;
+		for(HbmFluidContainer c : HbmFluidContainer.ALL) {
+			List<HbmFluidContainer.Entry> entries = c.getEntries();
+			ResourceLocation[] list = new ResourceLocation[entries.size()];
+			for(int j = 0; j < entries.size(); j++)
+				list[j] = entries.get(j).model;
+			ModelLoader.registerItemVariants(c.getItem(), list);
 		}
-		ModelLoader.registerItemVariants(ModItems.canister_generic, list);
-
-		i = 0;
-		list = new ResourceLocation[EnumCell.values().length];
-		for(EnumCell e : EnumCell.values()) {
-			list[i] = e.getResourceLocation();
-			i++;
-		}
-		ModelLoader.registerItemVariants(ModItems.cell, list);
-
-		i = 0;
-		list = new ResourceLocation[EnumGasCanister.values().length];
-		for(EnumGasCanister e : EnumGasCanister.values()) {
-			list[i] = e.getResourceLocation();
-			i++;
-		}
-		ModelLoader.registerItemVariants(ModItems.cell, list);
 
 		for(Item item : ModItems.ALL_ITEMS) {
 			registerModel(item, 0);
@@ -418,20 +432,12 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void modelBaking(ModelBakeEvent evt) {
 
-		for(EnumCanister e : EnumCanister.values()) {
-			Object o = evt.getModelRegistry().getObject(e.getResourceLocation());
-			if(o instanceof IBakedModel)
-				e.putRenderModel((IBakedModel) o);
-		}
-		for(EnumCell e : EnumCell.values()) {
-			Object o = evt.getModelRegistry().getObject(e.getResourceLocation());
-			if(o instanceof IBakedModel)
-				e.putRenderModel((IBakedModel) o);
-		}
-		for(EnumGasCanister e : EnumGasCanister.values()) {
-			Object o = evt.getModelRegistry().getObject(e.getResourceLocation());
-			if(o instanceof IBakedModel)
-				e.putRenderModel((IBakedModel) o);
+		for(HbmFluidContainer c : HbmFluidContainer.ALL) {
+			for(HbmFluidContainer.Entry e : c.getEntries()) {
+				Object o = evt.getModelRegistry().getObject(e.model);
+				if(o instanceof IBakedModel)
+					e.putRenderModel((IBakedModel) o);
+			}
 		}
 
 		// Drillgon200: Sigh... find a better custom model loading system.
@@ -677,167 +683,13 @@ public class ModEventHandlerClient {
 		DSmokeRenderer.sprites[7] = evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "particle/d_smoke8"));
 		ParticleDSmokeFX.sprites = DSmokeRenderer.sprites;
 
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/steam_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/steam_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotsteam_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotsteam_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/superhotsteam_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/superhotsteam_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/ultrahotsteam_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/ultrahotsteam_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/coolant_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/coolant_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotcoolant_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotcoolant_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heavywater_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heavywater_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/deuterium_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/deuterium_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/tritium_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/tritium_flowing"));
-
+		//every HbmFluid-builder fluid stitches its own still/flowing icons; only the two manual
+		//collision-name fluids (oil, ethanol) need an explicit call here.
+		HbmFluid.registerAllSprites(evt.getMap());
 		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/oil_still"));
 		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/oil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotoil_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/crackoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/crackoil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotcrackoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hotcrackoil_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heavyoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heavyoil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/bitumen_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/bitumen_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/smear_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/smear_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heatingoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/heatingoil_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/reclaimed_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/reclaimed_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/petroil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/petroil_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/fracksol_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/fracksol_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/lubricant_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/lubricant_flowing"));
-
-		// Yes yes I know, I spelled 'naphtha' wrong.
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/napatha_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/napatha_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/diesel_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/diesel_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/lightoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/lightoil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/kerosene_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/kerosene_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/gas_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/gas_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/petroleum_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/petroleum_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/aromatics_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/aromatics_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/unsaturateds_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/unsaturateds_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/biogas_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/biogas_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/biofuel_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/biofuel_flowing"));
-
 		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/ethanol_still"));
 		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/ethanol_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/fishoil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/fishoil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sunfloweroil_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sunfloweroil_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/colloid_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/colloid_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitan_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitan_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sparkfuel_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sparkfuel_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/uf6_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/uf6_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/puf6_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/puf6_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sas3_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sas3_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/amat_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/amat_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/aschrab_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/aschrab_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/acid_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/acid_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sulfuric_acid_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/sulfuric_acid_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitric_acid_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitric_acid_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/solvent_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/solvent_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/radiosolvent_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/radiosolvent_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitroglycerin_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/nitroglycerin_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/liquid_osmiridium_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/liquid_osmiridium_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/watz_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/watz_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/cryogel_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/cryogel_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hydrogen_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/hydrogen_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/oxygen_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/oxygen_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/xenon_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/xenon_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/balefire_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/balefire_flowing"));
-
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/mercury_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/mercury_flowing"));
-		
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_dt_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_dt_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_hd_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_hd_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_ht_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_ht_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_put_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_put_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_xm_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_xm_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_bf_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/plasma_bf_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/uu_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/uu_flowing"));
-		
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/gasoline_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/gasoline_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/experience_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/experience_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/spentsteam_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/spentsteam_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/pain_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/pain_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/wastefluid_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/wastefluid_flowing"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/wastegas_still"));
-		evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "blocks/forgefluid/wastegas_flowing"));
-
 		contrail = evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID + ":particle/contrail"));
 		particle_base = evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "particle/particle_base"));
 		fog = evt.getMap().registerSprite(new ResourceLocation(RefStrings.MODID, "particle/fog"));
@@ -1624,6 +1476,7 @@ public class ModEventHandlerClient {
 		}*/
 		//HbmShaderManager2.doPostProcess();
 		if(!(Minecraft.getMinecraft().player.getHeldItemMainhand().getItem() instanceof IPostRender || Minecraft.getMinecraft().player.getHeldItemOffhand().getItem() instanceof IPostRender)){
+			this.renderPowerArmorRadiationRipple();
 			HbmShaderManager2.postProcess();
 		}
 	}
@@ -1639,8 +1492,88 @@ public class ModEventHandlerClient {
 	            mc.entityRenderer.enableLightmap();
 	            mc.entityRenderer.itemRenderer.renderItemInFirstPerson(e.getPartialTicks());
 	            mc.entityRenderer.disableLightmap();
-	        }
+		        }
 			HbmShaderManager2.postProcess();
+		}
+	}
+
+	private void renderPowerArmorRadiationRipple() {
+		Minecraft mc = Minecraft.getMinecraft();
+		EntityPlayer player = mc.player;
+		if(player == null || !GeneralConfig.powerArmorRadiationRipple || !ArmorFSBPowered.hasPoweredArmorIgnoreCharge(player))
+			return;
+
+		double exposure = HbmLivingProps.getRadEnv(player);
+		if(exposure < 5.0D)
+			return;
+
+		float strength = (float) MathHelper.clamp((exposure - 5.0D) * 0.015D, 0.0D, 0.45D);
+		if(strength <= 0.0F)
+			return;
+
+		int width = mc.displayWidth;
+		int height = mc.displayHeight;
+		float intensity = MathHelper.clamp((float)((exposure - 5.0D) / 60.0D), 0.0F, 1.0F);
+		int pixelSize = 2 + MathHelper.floor(intensity * 4.0F);
+		int spawnCount = 2 + MathHelper.floor(intensity * 12.0F);
+		float alpha = 0.05F + intensity * 0.18F;
+
+		Random rand = new Random(System.nanoTime() ^ mc.player.getUniqueID().getMostSignificantBits() ^ mc.player.ticksExisted);
+		for(int i = 0; i < spawnCount; i++) {
+			if(rand.nextFloat() > 0.35F + intensity * 0.5F) {
+				continue;
+			}
+			int x = rand.nextInt(Math.max(width, 1));
+			int y = rand.nextInt(Math.max(height, 1));
+			int w = pixelSize + rand.nextInt(Math.max(pixelSize, 1));
+			int h = pixelSize + rand.nextInt(Math.max(pixelSize, 1));
+			float r = 0.7F + rand.nextFloat() * 0.3F;
+			float g = 0.7F + rand.nextFloat() * 0.3F;
+			float b = 0.7F + rand.nextFloat() * 0.3F;
+			long lifetime = 40L + rand.nextInt(90);
+			radiationPixelFlashes.add(new RadiationPixelFlash(x, y, w, h, r, g, b, alpha, lifetime));
+		}
+
+		Runnable renderNoise = () -> {
+			mc.entityRenderer.setupOverlayRendering();
+			GlStateManager.disableDepth();
+			GlStateManager.depthMask(false);
+			mc.getTextureManager().bindTexture(ResourceManager.noise_2);
+			net.minecraft.client.renderer.Tessellator tessellator = net.minecraft.client.renderer.Tessellator.getInstance();
+			BufferBuilder bufferbuilder = tessellator.getBuffer();
+			long now = System.currentTimeMillis();
+			Iterator<RadiationPixelFlash> itr = radiationPixelFlashes.iterator();
+			bufferbuilder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+			while(itr.hasNext()) {
+				RadiationPixelFlash flash = itr.next();
+				if(flash.endTime <= now) {
+					itr.remove();
+					continue;
+				}
+				long age = flash.endTime - now;
+				float fade = MathHelper.clamp(age / 80.0F, 0.0F, 1.0F);
+				float u0 = (now % 1000L) * 0.001F;
+				float v0 = ((now / 7L) % 1000L) * 0.001F;
+				float u1 = u0 + 0.08F;
+				float v1 = v0 + 0.08F;
+				float a = flash.alpha * fade;
+				bufferbuilder.pos(flash.x, flash.y + flash.height, -90.0D).tex(u0, v1).color(flash.r, flash.g, flash.b, a).endVertex();
+				bufferbuilder.pos(flash.x + flash.width, flash.y + flash.height, -90.0D).tex(u1, v1).color(flash.r, flash.g, flash.b, a).endVertex();
+				bufferbuilder.pos(flash.x + flash.width, flash.y, -90.0D).tex(u1, v0).color(flash.r, flash.g, flash.b, a).endVertex();
+				bufferbuilder.pos(flash.x, flash.y, -90.0D).tex(u0, v0).color(flash.r, flash.g, flash.b, a).endVertex();
+			}
+			tessellator.draw();
+			GlStateManager.depthMask(true);
+			GlStateManager.enableDepth();
+		};
+
+		if(GeneralConfig.useShaders2) {
+			HbmShaderManager2.distort(strength, renderNoise);
+		} else {
+			GlStateManager.enableBlend();
+			GlStateManager.tryBlendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
+			renderNoise.run();
+			GlStateManager.disableBlend();
 		}
 	}
 	
@@ -1715,7 +1648,7 @@ public class ModEventHandlerClient {
 
 		/// HANDLE GEIGER COUNTER AND JETPACK HUD ///
 		if(event.getType() == ElementType.HOTBAR) {
-			if(!(ArmorFSB.hasFSBArmorHelmet(player) && ((ArmorFSB)player.inventory.armorInventory.get(3).getItem()).customGeiger)) {
+			if(!ArmorFSBPowered.hasCustomGeigerCounter(player)) {
 				if(Library.hasInventoryItem(player.inventory, ModItems.geiger_counter) || hasBauble(player, ModItems.geiger_counter)) {
 	
 					float rads = (float)Library.getEntRadCap(player).getRads();
@@ -1788,6 +1721,14 @@ public class ModEventHandlerClient {
 		if(helmet.getItem() instanceof ArmorFSB) {
 			((ArmorFSB)helmet.getItem()).handleOverlay(event, player);
 		}
+	}
+
+	@SubscribeEvent
+	public void onOverlayRenderPost(RenderGameOverlayEvent.Post event) {
+		if(event.getType() != ElementType.ALL) {
+			return;
+		}
+		this.renderPowerArmorRadiationRipple();
 	}
 	
 	@SubscribeEvent(priority = EventPriority.HIGH)
@@ -2000,8 +1941,10 @@ public class ModEventHandlerClient {
 
 	@SubscribeEvent
 	public void drawBlockSelectionBox(DrawBlockHighlightEvent evt){
-		if(evt.getTarget().typeOfHit == RayTraceResult.Type.BLOCK){
-			BlockPos pos = evt.getTarget().getBlockPos();
+		RayTraceResult target = evt.getTarget();
+
+		if(target != null && target.typeOfHit == RayTraceResult.Type.BLOCK){
+			BlockPos pos = target.getBlockPos();
 			IBlockState state =  Minecraft.getMinecraft().world.getBlockState(pos);
 			Block block = state.getBlock();
 			if(block instanceof ICustomSelectionBox){
@@ -2015,12 +1958,41 @@ public class ModEventHandlerClient {
 	            double d3 = player.lastTickPosX + (player.posX - player.lastTickPosX) * (double)partialTicks;
                 double d4 = player.lastTickPosY + (player.posY - player.lastTickPosY) * (double)partialTicks;
                 double d5 = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * (double)partialTicks;
-				if(((ICustomSelectionBox)block).renderBox(Minecraft.getMinecraft().world, player, state, evt.getTarget().getBlockPos(), pos.getX()-d3, pos.getY()-d4, pos.getZ()-d5, partialTicks)){
+				if(((ICustomSelectionBox)block).renderBox(Minecraft.getMinecraft().world, player, state, target.getBlockPos(), pos.getX()-d3, pos.getY()-d4, pos.getZ()-d5, partialTicks)){
 					evt.setCanceled(true);
 				}
 				GlStateManager.depthMask(true);
 	            GlStateManager.enableTexture2D();
 	            GlStateManager.disableBlend();
+			}
+		}
+
+		EntityPlayer player = evt.getPlayer();
+		ItemStack held = player.getHeldItemMainhand();
+
+		if(!held.isEmpty() && held.getItem() instanceof ItemBlock){
+			Block heldBlock = Block.getBlockFromItem(held.getItem());
+
+			if(heldBlock instanceof BlockDummyable){
+				((BlockDummyable) heldBlock).drawPlacementHighlight(player, evt.getPartialTicks());
+				evt.setCanceled(true);
+				return;
+			}
+
+			if(heldBlock instanceof IMultiBlock && target != null && target.typeOfHit == RayTraceResult.Type.BLOCK && target.sideHit != null){
+				World world = player.world;
+				BlockPos hitPos = target.getBlockPos();
+				IBlockState hitState = world.getBlockState(hitPos);
+				BlockPos placedPos = hitState.getBlock().isReplaceable(world, hitPos) ? hitPos : hitPos.offset(target.sideHit);
+				MultiblockPlacement placement = ((IMultiBlock) heldBlock).getPlacementPreview(world, placedPos, player);
+
+				if(placement != null){
+					boolean canPlace = placement.valid
+							&& world.getBlockState(placedPos).getBlock().isReplaceable(world, placedPos)
+							&& heldBlock.canPlaceBlockAt(world, placedPos);
+					MultiblockPlacementBoundary.drawPlacement(player, evt.getPartialTicks(), placement, canPlace);
+					evt.setCanceled(true);
+				}
 			}
 		}
 	}
@@ -2111,6 +2083,45 @@ public class ModEventHandlerClient {
 		if(stack.hasTagCompound()){
 			if(stack.getTagCompound().getBoolean("ntmContagion"))
 				list.add("§4§l[" + I18nUtil.resolveKey("trait.mkuinfected") + "§4§l]");
+		}
+
+		/// SEARCHABLE MACHINE TAGS (JEI tooltip search picks these up too) ///
+		if(stack.getItem() == ModItems.fluid_icon) {
+			list.add(TextFormatting.AQUA + "< " + I18nUtil.resolveKey("trait.machineFluid") + " >");
+		} else if(stack.getItem().getRegistryName() != null) {
+			switch(stack.getItem().getRegistryName().getPath()) {
+				// every block whose TE implements api.hbm.energy.IEnergyGenerator (produces power, never just receives it)
+				case "machine_turbine":
+				case "machine_large_turbine":
+				case "machine_turbofan":
+				case "machine_rtg_grey":
+				case "machine_minirtg":
+				case "rtg_polonium":
+				case "machine_diesel":
+				case "machine_spp_bottom":
+				case "watz_core":
+				case "machine_industrial_generator":
+				case "machine_amgen":
+				case "machine_geo":
+				case "machine_selenium":
+				case "machine_radgen":
+				case "machine_coal_on":
+				case "machine_coal_off":
+				case "machine_flare":
+				case "dfc_receiver":
+				case "machine_chungus":
+				case "machine_converter_rf_he":
+				case "fwatz_core":
+					list.add(TextFormatting.AQUA + "< " + I18nUtil.resolveKey("trait.machineGenerator") + " >");
+					break;
+				case "canister_fuel":
+				case "gas_empty":
+				case "cell":
+				case "fluid_tank_full":
+				case "fluid_barrel_full":
+					list.add(TextFormatting.AQUA + "< " + I18nUtil.resolveKey("trait.machineFluid") + " >");
+					break;
+			}
 		}
 	}
 	

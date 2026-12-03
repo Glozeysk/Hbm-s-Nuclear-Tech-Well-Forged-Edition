@@ -15,6 +15,7 @@ public class ModelArmorBJ extends ModelArmorBase {
 
 	public ModelArmorBJ(int type) {
 		super(type);
+		this.firstPersonArmTexture = ResourceManager.bj_arm;
 		head = new ModelRendererObj(ResourceManager.armor_bj, "Head");
 		body = new ModelRendererObj(ResourceManager.armor_bj, "Body");
 		jetpack = new ModelRendererObj(ResourceManager.armor_bj, "Jetpack");

@@ -3,6 +3,7 @@ package com.hbm.tileentity.machine;
 import api.hbm.energy.IEnergyUser;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.forgefluid.FFUtils;
+import com.hbm.forgefluid.PressurizedFluids;
 import com.hbm.interfaces.ITankPacketAcceptor;
 import com.hbm.inventory.ChemplantRecipes;
 import com.hbm.inventory.RecipesCommon.AStack;
@@ -62,6 +63,8 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 	private long detectPower;
 	private boolean detectIsProgressing;
 	private FluidTank[] detectTanks = new FluidTank[]{null, null, null, null};
+	private int syncTick = 0;
+	private int soundSyncTick = 0;
 	public boolean frame = false;
 	public int anim;
 	public int prevAnim;
@@ -615,10 +618,10 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 		if(Library.isArrayEmpty(fluids))
 			return true;
 		if(fluids.length == 2){
-			if((fluids[0] == null || fluids[0].amount <= tanks[0].getFluidAmount()) && (fluids[1] == null || fluids[1].amount <= tanks[1].getFluidAmount()))
+			if((fluids[0] == null || PressurizedFluids.hasEnough(tanks[0], fluids[0])) && (fluids[1] == null || PressurizedFluids.hasEnough(tanks[1], fluids[1])))
 				return true;
 		}else{
-			if(fluids[0] == null || fluids[0].amount <= tanks[0].getFluidAmount())
+			if(fluids[0] == null || PressurizedFluids.hasEnough(tanks[0], fluids[0]))
 				return true;
 		}
 		return false;
@@ -836,7 +839,13 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 	}
 
 	private void detectAndSendChanges() {
-		PacketDispatcher.wrapper.sendToAll(new LoopedSoundPacket(pos.getX(), pos.getY(), pos.getZ()));
+		if(isProgressing) {
+			soundSyncTick++;
+			if(soundSyncTick >= 10) {
+				soundSyncTick = 0;
+				PacketDispatcher.wrapper.sendToAllAround(new LoopedSoundPacket(pos.getX(), pos.getY(), pos.getZ()), new TargetPoint(world.provider.getDimension(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16));
+			}
+		}
 
 		boolean mark = false;
 
@@ -844,12 +853,10 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 			mark = true;
 			detectIsProgressing = isProgressing;
 		}
-		PacketDispatcher.wrapper.sendToAllAround(new TEChemicalPacket(pos.getX(), pos.getY(), pos.getZ(), isProgressing), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
 		if(detectPower != power) {
 			mark = true;
 			detectPower = power;
 		}
-		PacketDispatcher.wrapper.sendToAllAround(new AuxElectricityPacket(pos.getX(), pos.getY(), pos.getZ(), power), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
 		if(!FFUtils.areTanksEqual(detectTanks[0], tanks[0])) {
 			detectTanks[0] = FFUtils.copyTank(tanks[0]);
 			mark = true;
@@ -870,7 +877,15 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 			mark = true;
 			needsUpdate = true;
 		}
-		PacketDispatcher.wrapper.sendToAllAround(new FluidTankPacket(pos.getX(), pos.getY(), pos.getZ(), new FluidTank[]{tanks[0], tanks[1], tanks[2], tanks[3]}), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
+		syncTick++;
+		if(syncTick >= 5) {
+			syncTick = 0;
+			PacketDispatcher.wrapper.sendToAllAround(new TEChemicalPacket(pos.getX(), pos.getY(), pos.getZ(), isProgressing), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
+			PacketDispatcher.wrapper.sendToAllAround(new FluidTankPacket(pos.getX(), pos.getY(), pos.getZ(), new FluidTank[]{tanks[0], tanks[1], tanks[2], tanks[3]}), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
+		}
+		if(mark) {
+			PacketDispatcher.wrapper.sendToAllAround(new AuxElectricityPacket(pos.getX(), pos.getY(), pos.getZ(), power), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
+		}
 
 		if(mark)
 			markDirty();

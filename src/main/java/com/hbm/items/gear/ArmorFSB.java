@@ -8,6 +8,7 @@ import java.util.Map.Entry;
 
 import javax.annotation.Nullable;
 
+import com.hbm.items.armor.ArmorFSBPowered;
 import com.hbm.items.ModItems;
 import com.hbm.items.tool.ItemGeigerCounter;
 import com.hbm.config.PotionConfig;
@@ -15,6 +16,7 @@ import com.hbm.lib.HBMSoundHandler;
 import com.hbm.main.ClientProxy;
 import com.hbm.packet.KeybindPacket;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.render.ArmorOverlayRenderer;
 import com.hbm.render.RenderHelper;
 import com.hbm.render.amlfrom1710.Vec3;
 import com.hbm.render.model.ModelHelmetFSB;
@@ -390,7 +392,7 @@ public class ArmorFSB extends ItemArmor {
 			updateClient(stack, fsbarmor, world, e, itemSlot, isSelected);
 		}
 		
-		if(!fsbarmor.geigerSound || !(entity instanceof EntityPlayer))
+		if(!(entity instanceof EntityPlayer) || !(fsbarmor instanceof ArmorFSBPowered) || !ArmorFSBPowered.hasGeigerCounter(entity))
 			return;
 		
 		ItemGeigerCounter.playGeiger(world, (EntityPlayer)entity);
@@ -622,24 +624,7 @@ public class ArmorFSB extends ItemArmor {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void renderHelmetOverlay(ItemStack stack, EntityPlayer player, ScaledResolution resolution, float partialTicks) {
-		if(overlay == null)
-    		return;
-        GlStateManager.disableDepth();
-        GlStateManager.depthMask(false);
-        GlStateManager.tryBlendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        GlStateManager.disableAlpha();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(overlay);
-        RenderHelper.startDrawingTexturedQuads();
-        RenderHelper.addVertexWithUV(0.0D, (double)resolution.getScaledHeight(), -90.0D, 0.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), (double)resolution.getScaledHeight(), -90.0D, 1.0D, 1.0D);
-        RenderHelper.addVertexWithUV((double)resolution.getScaledWidth(), 0.0D, -90.0D, 1.0D, 0.0D);
-        RenderHelper.addVertexWithUV(0.0D, 0.0D, -90.0D, 0.0D, 0.0D);
-        RenderHelper.draw();
-        GlStateManager.depthMask(true);
-        GlStateManager.enableDepth();
-        GlStateManager.enableAlpha();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+		ArmorOverlayRenderer.render(stack, player, resolution, partialTicks);
 	}
 
     public ArmorFSB setHasGlassLayer(boolean glass) {

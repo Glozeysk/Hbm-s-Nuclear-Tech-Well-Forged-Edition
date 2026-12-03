@@ -3,11 +3,13 @@ package com.hbm.blocks.machine;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 import com.hbm.tileentity.machine.TileEntityMachineRadGen;
 
 import net.minecraft.block.BlockContainer;
@@ -92,14 +94,14 @@ public class MachineRadGen extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.radGenDimensionEast, ModBlocks.dummy_block_radgen);
 				
 				//
-				DummyBlockRadGen.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, 4), ModBlocks.dummy_port_radgen.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, 4));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockRadGen.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -110,14 +112,14 @@ public class MachineRadGen extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.radGenDimensionSouth, ModBlocks.dummy_block_radgen);
 				
 				//
-				DummyBlockRadGen.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(-4, 0, 0), ModBlocks.dummy_port_radgen.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(-4, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockRadGen.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -128,14 +130,14 @@ public class MachineRadGen extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.radGenDimensionWest, ModBlocks.dummy_block_radgen);
 				
 				//
-				DummyBlockRadGen.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(0, 0, -4), ModBlocks.dummy_port_radgen.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(0, 0, -4));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockRadGen.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -146,14 +148,14 @@ public class MachineRadGen extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.radGenDimensionNorth, ModBlocks.dummy_block_radgen);
 				
 				//
-				DummyBlockRadGen.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(pos.add(4, 0, 0), ModBlocks.dummy_port_radgen.getDefaultState());
 				TileEntity te = world.getTileEntity(pos.add(4, 0, 0));
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockRadGen.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -195,6 +197,24 @@ public class MachineRadGen extends BlockContainer implements IMultiBlock {
 		return new BlockStateContainer(this, new IProperty[]{FACING});
 	}
 	
+	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		EnumFacing facing = player.getHorizontalFacing().getOpposite();
+		int[] dimensions;
+
+		if(facing == EnumFacing.EAST) {
+			dimensions = MultiblockHandler.radGenDimensionEast;
+		} else if(facing == EnumFacing.SOUTH) {
+			dimensions = MultiblockHandler.radGenDimensionSouth;
+		} else if(facing == EnumFacing.WEST) {
+			dimensions = MultiblockHandler.radGenDimensionWest;
+		} else {
+			dimensions = MultiblockHandler.radGenDimensionNorth;
+		}
+
+		return MultiblockPlacement.create(this, world, pos, facing, facing.getIndex(), dimensions);
+	}
+
 	@Override
 	public int getMetaFromState(IBlockState state) {
 		return ((EnumFacing)state.getValue(FACING)).getIndex();

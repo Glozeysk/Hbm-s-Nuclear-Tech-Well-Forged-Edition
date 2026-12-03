@@ -4,6 +4,7 @@ import com.hbm.interfaces.ITankPacketAcceptor;
 import com.hbm.packet.threading.PrecompiledPacket;
 
 import io.netty.buffer.ByteBuf;
+import com.hbm.forgefluid.PressurizedFluids;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -43,6 +44,15 @@ public class FluidTankPacket extends PrecompiledPacket {
 	}
 
 	@Override
+	public long hbm$getSyncKey() {
+		long key = 1469598103934665603L ^ 0x4654554c49444cL;
+		key = (key ^ this.x) * 1099511628211L;
+		key = (key ^ this.y) * 1099511628211L;
+		key = (key ^ this.z) * 1099511628211L;
+		return key;
+	}
+
+	@Override
 	public void fromBytes(ByteBuf buf) {
 		x = buf.readInt();
 		y = buf.readInt();
@@ -54,11 +64,13 @@ public class FluidTankPacket extends PrecompiledPacket {
 			byte[] bytes = new byte[buf.readInt()];
 			buf.readBytes(bytes);
 			String id = new String(bytes);
+			boolean pressurized = buf.readBoolean();
 			NBTTagCompound tag = new NBTTagCompound();
 			if(id.equals("HBM_EMPTY") || FluidRegistry.getFluid(id) == null){
 				tag.setString("Empty", "");
 			} else {
-				new FluidStack(FluidRegistry.getFluid(id), amount).writeToNBT(tag);
+				FluidStack stack = new FluidStack(FluidRegistry.getFluid(id), amount);
+				(pressurized ? PressurizedFluids.pressurize(stack) : stack).writeToNBT(tag);
 			}
 			tags[i] = tag;
 		}
@@ -75,6 +87,7 @@ public class FluidTankPacket extends PrecompiledPacket {
 			byte[] bytes = tanks[i].getFluid() == null ? "HBM_EMPTY".getBytes() : FluidRegistry.getFluidName(tanks[i].getFluid()).getBytes();
 			buf.writeInt(bytes.length);
 			buf.writeBytes(bytes);
+			buf.writeBoolean(PressurizedFluids.isPressurized(tanks[i].getFluid()));
 		}
 	}
 

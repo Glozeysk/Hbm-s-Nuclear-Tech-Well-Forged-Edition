@@ -3,11 +3,13 @@ package com.hbm.blocks.machine;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.dummy.DummyBlockBase;
 import com.hbm.handler.MultiblockHandler;
+import com.hbm.handler.MultiblockPlacement;
 import com.hbm.interfaces.IMultiBlock;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.tileentity.machine.TileEntityDummy;
+import com.hbm.tileentity.machine.dummy.TileEntityDummy;
 import com.hbm.tileentity.machine.TileEntityMachineChemplant;
 
 import net.minecraft.block.BlockContainer;
@@ -17,6 +19,7 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -89,6 +92,29 @@ public class MachineChemplant extends BlockContainer implements IMultiBlock {
 	}
 	
 	@Override
+	public MultiblockPlacement getPlacementPreview(World world, BlockPos pos, EntityPlayer player) {
+		int i = MathHelper.floor(player.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
+		EnumFacing facing;
+		int[] dimensions;
+
+		if(i == 0) {
+			facing = EnumFacing.EAST;
+			dimensions = MultiblockHandler.chemplantDimensionEast;
+		} else if(i == 1) {
+			facing = EnumFacing.SOUTH;
+			dimensions = MultiblockHandler.chemplantDimensionSouth;
+		} else if(i == 2) {
+			facing = EnumFacing.WEST;
+			dimensions = MultiblockHandler.chemplantDimensionWest;
+		} else {
+			facing = EnumFacing.NORTH;
+			dimensions = MultiblockHandler.chemplantDimensionNorth;
+		}
+
+		return MultiblockPlacement.create(this, world, pos, facing, facing.getIndex(), dimensions);
+	}
+
+	@Override
 	public int getMetaFromState(IBlockState state) {
 		return state.getValue(FACING);
 	}
@@ -112,35 +138,35 @@ public class MachineChemplant extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.chemplantDimensionEast, ModBlocks.dummy_block_chemplant);
 
 				mbp.setPos(pos.getX()-1, pos.getY(), pos.getZ());
-				DummyBlockChemplant.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te = world.getTileEntity(mbp);
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()-1, pos.getY(), pos.getZ()+1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te2 = world.getTileEntity(mbp);
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()+2, pos.getY(), pos.getZ());
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te3 = world.getTileEntity(mbp);
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()+2, pos.getY(), pos.getZ()+1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te4 = world.getTileEntity(mbp);
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockChemplant.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -152,36 +178,36 @@ public class MachineChemplant extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.chemplantDimensionSouth, ModBlocks.dummy_block_chemplant);
 
 				//
-				DummyBlockChemplant.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				mbp.setPos(pos.getX(), pos.getY(), pos.getZ()-1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te = world.getTileEntity(mbp);
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()-1, pos.getY(), pos.getZ()-1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te2 = world.getTileEntity(mbp);
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX(), pos.getY(), pos.getZ()+2);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te3 = world.getTileEntity(mbp);
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()-1, pos.getY(), pos.getZ()+2);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te4 = world.getTileEntity(mbp);
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockChemplant.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -193,36 +219,36 @@ public class MachineChemplant extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.chemplantDimensionWest, ModBlocks.dummy_block_chemplant);
 
 				//
-				DummyBlockChemplant.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				mbp.setPos(pos.getX()+1, pos.getY(), pos.getZ());
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te = world.getTileEntity(mbp);
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()+1, pos.getY(), pos.getZ()-1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te2 = world.getTileEntity(mbp);
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()-2, pos.getY(), pos.getZ());
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te3 = world.getTileEntity(mbp);
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()-2, pos.getY(), pos.getZ()-1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te4 = world.getTileEntity(mbp);
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockChemplant.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else
@@ -234,36 +260,36 @@ public class MachineChemplant extends BlockContainer implements IMultiBlock {
 				MultiblockHandler.fillUp(world, pos, MultiblockHandler.chemplantDimensionNorth, ModBlocks.dummy_block_chemplant);
 
 				//
-				DummyBlockChemplant.safeBreak = true;
+				DummyBlockBase.safeBreak = true;
 				mbp.setPos(pos.getX(), pos.getY(), pos.getZ()+1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te = world.getTileEntity(mbp);
 				if(te instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()+1, pos.getY(), pos.getZ()+1);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te2 = world.getTileEntity(mbp);
 				if(te2 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te2;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX(), pos.getY(), pos.getZ()-2);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te3 = world.getTileEntity(mbp);
 				if(te3 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te3;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
 				mbp.setPos(pos.getX()+1, pos.getY(), pos.getZ()-2);
 				world.setBlockState(mbp, ModBlocks.dummy_port_chemplant.getDefaultState());
 				TileEntity te4 = world.getTileEntity(mbp);
 				if(te4 instanceof TileEntityDummy) {
 					TileEntityDummy dummy = (TileEntityDummy)te4;
-					dummy.target = pos;
+					dummy.setTarget(pos);
 				}
-				DummyBlockChemplant.safeBreak = false;
+				DummyBlockBase.safeBreak = false;
 				//
 				
 			} else

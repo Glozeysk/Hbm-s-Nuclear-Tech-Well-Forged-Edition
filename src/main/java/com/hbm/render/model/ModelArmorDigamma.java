@@ -17,6 +17,7 @@ public class ModelArmorDigamma extends ModelArmorBase {
 	
 	public ModelArmorDigamma(int type) {
 		super(type);
+		this.firstPersonArmTexture = ResourceManager.fau_arm;
 
 		head = new ModelRendererObj(ResourceManager.armor_fau, "Head");
 		body = new ModelRendererObj(ResourceManager.armor_fau, "Body");

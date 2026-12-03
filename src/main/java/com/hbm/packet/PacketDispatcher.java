@@ -69,7 +69,6 @@ public class PacketDispatcher {
         wrapper.registerMessage(TEPylonDestructorPacket.Handler.class, TEPylonDestructorPacket.class, i++, Side.CLIENT);
         //Sets railgun rotation so it updates on client
         wrapper.registerMessage(RailgunRotationPacket.Handler.class, RailgunRotationPacket.class, i++, Side.CLIENT);
-        // <Insert good comment here>
         wrapper.registerMessage(RailgunCallbackPacket.Handler.class, RailgunCallbackPacket.class, i++, Side.CLIENT);
         // Sets last fire time for railgun
         wrapper.registerMessage(RailgunFirePacket.Handler.class, RailgunFirePacket.class, i++, Side.CLIENT);
@@ -135,6 +134,8 @@ public class PacketDispatcher {
         //Universal keybind packet
         wrapper.registerMessage(KeybindPacket.Handler.class, KeybindPacket.class, i++, Side.SERVER);
         wrapper.registerMessage(KeybindPacket.Handler.class, KeybindPacket.class, i-1, Side.CLIENT);
+        wrapper.registerMessage(MeteorControlPacket.Handler.class, MeteorControlPacket.class, i++, Side.SERVER);
+        wrapper.registerMessage(MeteorControlPacket.Handler.class, MeteorControlPacket.class, i-1, Side.CLIENT);
         //To tell the server to cut a mob for the cutting swords
         wrapper.registerMessage(PacketMobSlicer.Handler.class, PacketMobSlicer.class, i++, Side.SERVER);
         //Sync packet for jetpack data
@@ -147,7 +148,7 @@ public class PacketDispatcher {
         wrapper.registerMessage(BufPacket.Handler.class, BufPacket.class, i++, Side.CLIENT);
 // 		wrapper.registerMessage(ControlPanelLinkerServerPacket.Handler.class, ControlPanelUpdatePacket.class, i++, Side.SERVER);
 //		wrapper.registerMessage(ControlPanelLinkerClientPacket.Handler.class, ControlPanelUpdatePacket.class, i++, Side.CLIENT);
-        wrapper.registerMessage(NBTItemControlPacket.Handler.class, NBTItemControlPacket.class, 15, Side.SERVER);
+        wrapper.registerMessage(NBTItemControlPacket.Handler.class, NBTItemControlPacket.class, i++, Side.SERVER);
         for (IPacketRegisterListener listener : LISTENERS) {
             i = listener.registerPackets(i);
         }
