@@ -305,6 +305,18 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         return index >= 0 && index < 6 && manualOverride[index];
     }
 
+    public int getMode(EnumFacing side) {
+        int index = getIndexFromDirection(side);
+        return index >= 0 ? modes[index] : MODE_NONE;
+    }
+
+    /** Lets a non-conveyor source (for example a vertical conveyor) push through an input side. */
+    public int tryInsertFromSide(ItemStack stack, EnumFacing side) {
+        int index = getIndexFromDirection(side);
+        if(index < 0 || modes[index] != MODE_INPUT) return 0;
+        return tryInsertDirect(stack);
+    }
+
     private List<Integer> getOutputIndices() {
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
@@ -352,12 +364,19 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
             for (int i = 0; i < 6; i++) {
                 if (modes[i] == MODE_NONE && !manualOverride[i]) {
                     EnumFacing dir = getDirectionFromIndex(i);
+                    BlockPos neighbor = pos.offset(dir);
 
                     if (dir == EnumFacing.DOWN) {
+                        // A router above a vertical conveyor should feed it down.
+                        // Other blocks below stay opt-in via the GUI.
+                        if (!(world.getTileEntity(neighbor) instanceof TileEntityConveyorVertical)) {
+                            continue;
+                        }
+                        modes[i] = MODE_OUTPUT;
+                        changed = true;
                         continue;
                     }
 
-                    BlockPos neighbor = pos.offset(dir);
                     Block block = world.getBlockState(neighbor).getBlock();
 
                     if (block instanceof BlockConveyor) {

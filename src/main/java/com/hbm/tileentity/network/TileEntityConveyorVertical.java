@@ -1,5 +1,6 @@
 package com.hbm.tileentity.network;
 
+import api.hbm.block.IConveyorInput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyorVertical;
 import com.hbm.blocks.network.conveyor.block.BlockConveyorVertical.Mode;
 import net.minecraft.block.Block;
@@ -112,6 +113,18 @@ public class TileEntityConveyorVertical extends TileEntity implements ITickable 
             }
         }
 
+        // A router can feed the column or receive from it, depending on its port mode.
+        if (below instanceof TileEntityCraneRouter) {
+            int routerMode = ((TileEntityCraneRouter) below).getMode(EnumFacing.UP);
+            if (routerMode == TileEntityCraneRouter.MODE_OUTPUT) return Mode.UP;
+            if (routerMode == TileEntityCraneRouter.MODE_INPUT) return Mode.DOWN;
+        }
+        if (above instanceof TileEntityCraneRouter) {
+            int routerMode = ((TileEntityCraneRouter) above).getMode(EnumFacing.DOWN);
+            if (routerMode == TileEntityCraneRouter.MODE_OUTPUT) return Mode.DOWN;
+            if (routerMode == TileEntityCraneRouter.MODE_INPUT) return Mode.UP;
+        }
+
         return Mode.NONE;
     }
 
@@ -179,6 +192,42 @@ public class TileEntityConveyorVertical extends TileEntity implements ITickable 
 
         if (targetTe instanceof TileEntityConveyorVertical) {
             return ((TileEntityConveyorVertical) targetTe).acceptFromNeighbor(exit.stack, lane, mode);
+        }
+
+        if (targetTe instanceof TileEntityCraneRouter) {
+            ItemStack toInsert = exit.stack.copy();
+            int accepted = ((TileEntityCraneRouter) targetTe).tryInsertFromSide(toInsert, dir.getOpposite());
+            if (accepted > 0) {
+                exit.stack.shrink(accepted);
+                return exit.stack.isEmpty();
+            }
+            return false;
+        }
+
+        if (targetTe instanceof IConveyorInput) {
+            ItemStack toInsert = exit.stack.copy();
+            int accepted = ((IConveyorInput) targetTe).tryInsertDirect(toInsert);
+            if (accepted > 0) {
+                exit.stack.shrink(accepted);
+                return exit.stack.isEmpty();
+            }
+            return false;
+        }
+
+        if (targetTe != null && targetTe.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, dir.getOpposite())) {
+            IItemHandler handler = targetTe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, dir.getOpposite());
+            if (handler != null) {
+                ItemStack remaining = exit.stack.copy();
+                for (int i = 0; i < handler.getSlots() && !remaining.isEmpty(); i++) {
+                    remaining = handler.insertItem(i, remaining, false);
+                }
+                int accepted = exit.stack.getCount() - remaining.getCount();
+                if (accepted > 0) {
+                    exit.stack.shrink(accepted);
+                    return exit.stack.isEmpty();
+                }
+            }
+            return false;
         }
 
         // Open end: drop the item out so it can be picked up / fall onto a belt.

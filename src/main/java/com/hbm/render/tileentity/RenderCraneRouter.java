@@ -1,6 +1,5 @@
 package com.hbm.render.tileentity;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -33,8 +32,7 @@ import net.minecraft.util.ResourceLocation;
  * Draws the configured input side with the crane output-side texture and adds a
  * coloured frame to configured outputs. Input faces are rendered through
  * {@link net.minecraft.client.renderer.BlockModelRenderer} so they receive the
- * same world lighting and ambient occlusion as the block model itself; they are
- * not a flat TESR overlay.
+ * same world lighting and ambient occlusion as the block model itself.
  */
 public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCraneRouter> {
 
@@ -193,13 +191,20 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         return null;
     }
 
-    /** Copies a block-model quad, offsets it outwards and remaps its UVs to the input sprite. */
+    /**
+     * Copies a model quad into the BLOCK vertex format used by BlockModelRenderer,
+     * offsets it outwards and remaps its UVs to the input sprite.
+     */
     private static BakedQuad remapQuad(BakedQuad quad, EnumFacing side, TextureAtlasSprite outSprite) {
-        int[] data = Arrays.copyOf(quad.getVertexData(), quad.getVertexData().length);
-        VertexFormat format = quad.getFormat();
-        int vertexSize = format.getIntegerSize();
-        // getUvOffsetById returns a byte offset; vertex data is indexed in ints.
-        int uvOffset = format.hasUvOffset(0) ? format.getUvOffsetById(0) / 4 : 4;
+        int[] source = quad.getVertexData();
+        VertexFormat sourceFormat = quad.getFormat();
+        int sourceVertexSize = sourceFormat.getIntegerSize();
+        // getUvOffsetById/getColorOffset return byte offsets; vertex data is indexed in ints.
+        int sourceUvOffset = sourceFormat.hasUvOffset(0) ? sourceFormat.getUvOffsetById(0) / 4 : 4;
+        int sourceColorOffset = sourceFormat.hasColor() ? sourceFormat.getColorOffset() / 4 : -1;
+
+        int targetVertexSize = DefaultVertexFormats.BLOCK.getIntegerSize();
+        int[] data = new int[4 * targetVertexSize];
 
         TextureAtlasSprite inSprite = quad.getSprite();
         float inMinU = inSprite.getMinU();
@@ -211,32 +216,31 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         float outMinV = outSprite.getMinV();
         float outRangeV = outSprite.getMaxV() - outMinV;
 
-        if(inRangeU <= 0.0F || inRangeV <= 0.0F) {
-            return quad;
-        }
-
         for(int vertex = 0; vertex < 4; vertex++) {
-            int base = vertex * vertexSize;
+            int sourceBase = vertex * sourceVertexSize;
+            int targetBase = vertex * targetVertexSize;
 
-            float px = Float.intBitsToFloat(data[base]);
-            float py = Float.intBitsToFloat(data[base + 1]);
-            float pz = Float.intBitsToFloat(data[base + 2]);
-            data[base] = Float.floatToRawIntBits(px + side.getXOffset() * OFFSET);
-            data[base + 1] = Float.floatToRawIntBits(py + side.getYOffset() * OFFSET);
-            data[base + 2] = Float.floatToRawIntBits(pz + side.getZOffset() * OFFSET);
+            float px = Float.intBitsToFloat(source[sourceBase]);
+            float py = Float.intBitsToFloat(source[sourceBase + 1]);
+            float pz = Float.intBitsToFloat(source[sourceBase + 2]);
+            data[targetBase] = Float.floatToRawIntBits(px + side.getXOffset() * OFFSET);
+            data[targetBase + 1] = Float.floatToRawIntBits(py + side.getYOffset() * OFFSET);
+            data[targetBase + 2] = Float.floatToRawIntBits(pz + side.getZOffset() * OFFSET);
 
-            int uIndex = base + uvOffset;
-            int vIndex = uIndex + 1;
-            float u = Float.intBitsToFloat(data[uIndex]);
-            float v = Float.intBitsToFloat(data[vIndex]);
-            float newU = outMinU + (u - inMinU) / inRangeU * outRangeU;
-            float newV = outMinV + (v - inMinV) / inRangeV * outRangeV;
-            data[uIndex] = Float.floatToRawIntBits(newU);
-            data[vIndex] = Float.floatToRawIntBits(newV);
+            data[targetBase + 3] = sourceColorOffset >= 0 ? source[sourceBase + sourceColorOffset] : 0xFFFFFFFF;
+
+            float u = Float.intBitsToFloat(source[sourceBase + sourceUvOffset]);
+            float v = Float.intBitsToFloat(source[sourceBase + sourceUvOffset + 1]);
+            float newU = inRangeU > 0.0F ? outMinU + (u - inMinU) / inRangeU * outRangeU : outMinU;
+            float newV = inRangeV > 0.0F ? outMinV + (v - inMinV) / inRangeV * outRangeV : outMinV;
+            data[targetBase + 4] = Float.floatToRawIntBits(newU);
+            data[targetBase + 5] = Float.floatToRawIntBits(newV);
+            // BlockModelRenderer fills the lightmap (two shorts) itself.
+            data[targetBase + 6] = 0;
         }
 
         return new BakedQuad(data, quad.getTintIndex(), side, outSprite,
-                quad.shouldApplyDiffuseLighting(), format);
+                quad.shouldApplyDiffuseLighting(), DefaultVertexFormats.BLOCK);
     }
 
     private static int indexForSide(EnumFacing side) {
