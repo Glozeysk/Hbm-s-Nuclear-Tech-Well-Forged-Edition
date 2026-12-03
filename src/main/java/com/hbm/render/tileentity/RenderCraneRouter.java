@@ -67,35 +67,54 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
 
-        // Input faces use a direct TESR overlay. Keep it bright so the dark
-        // crane output-side texture stays clearly readable regardless of the
-        // block's ambient occlusion / face shading.
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        // Use the world light at the router for every overlay, and apply the
+        // same per-face shade as a normal block model. This keeps the input
+        // texture and output frames integrated with the surrounding block.
+        int packedLight = te.getWorld().getCombinedLight(te.getPos(), 0);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, packedLight & 0xFFFF, packedLight >> 16);
+
         bindTexture(INPUT_TEXTURE);
         for(int i = 0; i < 6; i++) {
             if(te.modes[i] != TileEntityCraneRouter.MODE_INPUT) continue;
 
+            float shade = faceShade(SIDE_DIRS[i]);
+            GlStateManager.color(shade, shade, shade, 1.0F);
             buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
             addFace(buffer, SIDE_DIRS[i]);
             tessellator.draw();
         }
 
-        // The output marker is meant to be a readable, bright indicator.
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
         for(int i = 0; i < 6; i++) {
             if(te.modes[i] != TileEntityCraneRouter.MODE_OUTPUT) continue;
 
+            float shade = faceShade(SIDE_DIRS[i]);
+            GlStateManager.color(shade, shade, shade, 1.0F);
             bindTexture(OUTPUT_TEXTURES[i]);
             buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
             addFace(buffer, SIDE_DIRS[i]);
             tessellator.draw();
         }
 
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
+    }
+
+    /** Vanilla block-model face brightness values. */
+    private static float faceShade(EnumFacing side) {
+        switch(side) {
+        case DOWN: return 0.5F;
+        case UP: return 1.0F;
+        case NORTH:
+        case SOUTH: return 0.8F;
+        case WEST:
+        case EAST: return 0.6F;
+        default: return 1.0F;
+        }
     }
 
     /** Adds a full 1x1 quad for the given world facing, using standard block UVs. */
