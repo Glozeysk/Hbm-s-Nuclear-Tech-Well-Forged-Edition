@@ -175,6 +175,16 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
     }
 
     private boolean isInputDirection(EnumFacing dir) {
+        int index = getIndexFromDirection(dir);
+        if (index >= 0) {
+            if (modes[index] == MODE_INPUT) return true;
+            if (modes[index] == MODE_OUTPUT) return false;
+        }
+        return isConveyorInputDirection(dir);
+    }
+
+    /** True only when the neighbour is a conveyor that feeds into the router from this side. */
+    private boolean isConveyorInputDirection(EnumFacing dir) {
         BlockPos neighbor = pos.offset(dir);
         Block block = world.getBlockState(neighbor).getBlock();
 
@@ -291,6 +301,10 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         return ItemStack.EMPTY;
     }
 
+    public boolean isManualOverride(int index) {
+        return index >= 0 && index < 6 && manualOverride[index];
+    }
+
     private List<Integer> getOutputIndices() {
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
@@ -391,7 +405,8 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
                 changed = true;
             }
         } else if (modes[index] == MODE_INPUT) {
-            if (!isInputDirection(dir)) {
+            // Manual inputs are intentionally allowed to point at non-conveyor blocks.
+            if (!manualOverride[index] && !isConveyorInputDirection(dir)) {
                 modes[index] = MODE_NONE;
                 manualOverride[index] = false;
                 changed = true;
@@ -537,14 +552,18 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         int i = data.getInteger("toggle");
         if (i < 0 || i >= 6) return;
 
-        if (modes[i] == MODE_INPUT) return;
-
-        manualOverride[i] = true;
-
         if (modes[i] == MODE_NONE) {
             modes[i] = MODE_OUTPUT;
+            manualOverride[i] = true;
+        } else if (modes[i] == MODE_OUTPUT) {
+            modes[i] = MODE_INPUT;
+            manualOverride[i] = true;
+        } else if (!manualOverride[i]) {
+            // Lock an auto-detected input as a manual one.
+            manualOverride[i] = true;
         } else {
             modes[i] = MODE_NONE;
+            manualOverride[i] = true;
         }
 
         markDirty();

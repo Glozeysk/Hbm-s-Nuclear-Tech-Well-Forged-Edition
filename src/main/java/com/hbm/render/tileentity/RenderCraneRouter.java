@@ -16,9 +16,9 @@ import net.minecraft.util.ResourceLocation;
 
 /**
  * Overlays a coloured frame on every side of the router that is configured as
- * an output. The frame textures are transparent in the middle, so the block's
- * default per-side textures (crane_in / crane_side_in) stay visible. Inputs and
- * disabled sides get no overlay at all.
+ * an output, and the crane output-side texture on every side configured as an
+ * input. The output frames are transparent in the middle, so the block's default
+ * per-side textures stay visible. Disabled sides get no overlay at all.
  */
 public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCraneRouter> {
 
@@ -26,6 +26,9 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
             EnumFacing.NORTH, EnumFacing.UP, EnumFacing.EAST,
             EnumFacing.SOUTH, EnumFacing.DOWN, EnumFacing.WEST
     };
+
+    /** Opaque side texture used to mark manually/auto-detected input faces. */
+    private static final ResourceLocation INPUT_TEXTURE = tex("crane_side_out");
 
     /** One transparent frame overlay per world direction, matching the router's colour palette. */
     private static final ResourceLocation[] OUTPUT_TEXTURES = {
@@ -60,12 +63,24 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         // The frame is an overlay; transparent pixels must not write depth.
         GlStateManager.depthMask(false);
-        // The output marker is meant to be a readable, bright indicator.
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
 
+        // Input faces get the crane's output-side texture so they are easy to spot in-world.
+        int packedLight = te.getWorld() != null ? te.getWorld().getCombinedLight(te.getPos(), 0) : 0;
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, packedLight & 0xFFFF, packedLight >> 16);
+        bindTexture(INPUT_TEXTURE);
+        for(int i = 0; i < 6; i++) {
+            if(te.modes[i] != TileEntityCraneRouter.MODE_INPUT) continue;
+
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            addFace(buffer, SIDE_DIRS[i]);
+            tessellator.draw();
+        }
+
+        // The output marker is meant to be a readable, bright indicator.
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
         for(int i = 0; i < 6; i++) {
             if(te.modes[i] != TileEntityCraneRouter.MODE_OUTPUT) continue;
 

@@ -35,6 +35,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase implements IGUIProvider, IControlReceiver, IBufPacketReceiver {
 
     public boolean isWhitelist = true;
@@ -43,6 +46,9 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
     public ModulePatternMatcher matcher;
 
     public static final int FILTER_COUNT = 18;
+
+    /** Prevents inserter -> ejector -> inserter chains from recursing forever. */
+    private static final ThreadLocal<Set<BlockPos>> DIRECT_VISITED = ThreadLocal.withInitial(HashSet::new);
 
     public TileEntityCraneEjectorBase() {
         super(19);
@@ -86,6 +92,73 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
         }
 
         networkPackNT(15);
+    }
+
+    /**
+     * Direct crane-to-crane handoff. An inserter can push into an ejector, and the
+     * ejector immediately forwards the stack to its own output (conveyor, inserter,
+     * old conveyor or item handler). This makes vertical inserter -> ejector chains
+     * possible without an intermediate inventory.
+     */
+    public int tryAcceptDirect(ItemStack stack) {
+        if(stack == null || stack.isEmpty()) return 0;
+
+        Set<BlockPos> visited = DIRECT_VISITED.get();
+        if(!visited.add(pos)) return 0;
+
+        try {
+            EnumFacing outputSide = getOutputSide();
+            BlockPos targetPos = pos.offset(outputSide);
+            Block targetBlock = world.getBlockState(targetPos).getBlock();
+            int accepted = 0;
+
+            if(targetBlock instanceof BlockConveyor) {
+                accepted = insertStackToConveyor(outputSide, stack);
+            } else {
+                TileEntity targetTe = world.getTileEntity(targetPos);
+
+                if(targetTe instanceof TileEntityCraneInserterBase) {
+                    accepted = ((TileEntityCraneInserterBase) targetTe).tryInsertDirect(stack.copy());
+                } else if(targetTe instanceof TileEntityCraneEjectorBase) {
+                    accepted = ((TileEntityCraneEjectorBase) targetTe).tryAcceptDirect(stack.copy());
+                } else if(targetBlock instanceof IConveyorBelt) {
+                    accepted = insertStackToOldConveyor(outputSide, (IConveyorBelt) targetBlock, stack);
+                } else if(targetTe != null) {
+                    accepted = insertStackToHandler(outputSide, targetTe, stack);
+                }
+            }
+
+            stack.shrink(accepted);
+            return accepted;
+        } finally {
+            visited.remove(pos);
+        }
+    }
+
+    /** Best-effort check used by inserters before attempting the direct handoff. */
+    public boolean canAcceptDirectAny() {
+        EnumFacing outputSide = getOutputSide();
+        BlockPos targetPos = pos.offset(outputSide);
+        Block targetBlock = world.getBlockState(targetPos).getBlock();
+
+        if(targetBlock instanceof BlockConveyor) {
+            return canInsertToConveyor(outputSide);
+        }
+
+        TileEntity targetTe = world.getTileEntity(targetPos);
+
+        // Optimistic for crane chains; tryAcceptDirect will report the real result.
+        if(targetTe instanceof TileEntityCraneInserterBase || targetTe instanceof TileEntityCraneEjectorBase) {
+            return true;
+        }
+        if(targetBlock instanceof IConveyorBelt) {
+            return true;
+        }
+        if(targetTe != null) {
+            return handlerHasSpace(outputSide, targetTe);
+        }
+
+        return false;
     }
 
     private void pushToConveyorDirect(EnumFacing outputSide) {
@@ -178,6 +251,170 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
         }
     }
 
+    private int insertStackToConveyor(EnumFacing outputSide, ItemStack stack) {
+        BlockPos conveyorPos = pos.offset(outputSide);
+        Block block = world.getBlockState(conveyorPos).getBlock();
+        if(!(block instanceof BlockConveyor)) return 0;
+
+        BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, conveyorPos);
+        if(segment == null) return 0;
+
+        int blockIndex = segment.getBlockIndex(conveyorPos);
+        if(blockIndex < 0) return 0;
+
+        BlockConveyor conveyor = (BlockConveyor) block;
+        EnumFacing conveyorFacing = conveyor.getLaneFacing(world, conveyorPos);
+
+        if(conveyorFacing != outputSide) {
+            return insertStackToConveyorSide(segment, conveyor, conveyorPos, blockIndex, outputSide, conveyorFacing, stack);
+        }
+        return insertStackToConveyorFront(segment, blockIndex, stack);
+    }
+
+    private int insertStackToConveyorFront(BeltSegment segment, int blockIndex, ItemStack stack) {
+        for(int lane = 0; lane < segment.getLaneCount(); lane++) {
+            double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+            int inserted = tryInsertStackToLane(segment, lane, slotProgress, BeltItemData.ROUTE_FORWARD, stack);
+            if(inserted > 0) return inserted;
+        }
+        return 0;
+    }
+
+    private int insertStackToConveyorSide(BeltSegment segment, BlockConveyor conveyor, BlockPos conveyorPos, int blockIndex, EnumFacing outputSide, EnumFacing conveyorFacing, ItemStack stack) {
+        net.minecraft.block.state.IBlockState state = world.getBlockState(conveyorPos);
+        net.minecraft.block.state.IBlockState actualState = conveyor.getActualState(state, world, conveyorPos);
+        BlockConveyor.CurveType curve = actualState.getValue(BlockConveyor.CURVE);
+        EnumFacing fromConveyorToEjector = outputSide.getOpposite();
+
+        EnumFacing left = conveyorFacing.rotateYCCW();
+        EnumFacing right = conveyorFacing.rotateY();
+
+        int routeType = BeltItemData.ROUTE_FORWARD;
+        if(fromConveyorToEjector == right) {
+            routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
+        } else if(fromConveyorToEjector == left) {
+            routeType = BeltItemData.ROUTE_LEFT_ENTRY;
+        }
+
+        if(curve != BlockConveyor.CurveType.NONE) {
+            for(int lane = 0; lane < segment.getLaneCount(); lane++) {
+                double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+                int inserted = tryInsertStackToLane(segment, lane, slotProgress, routeType, stack);
+                if(inserted > 0) return inserted;
+            }
+            return 0;
+        }
+
+        int targetLane;
+        if(fromConveyorToEjector == left) {
+            targetLane = 0;
+        } else if(fromConveyorToEjector == right) {
+            targetLane = segment.getLaneCount() - 1;
+        } else {
+            targetLane = 0;
+        }
+
+        double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+        return tryInsertStackToLane(segment, targetLane, slotProgress, routeType, stack);
+    }
+
+    private int tryInsertStackToLane(BeltSegment segment, int lane, double slotProgress, int routeType, ItemStack stack) {
+        if(stack.isEmpty()) return 0;
+
+        BeltLane beltLane = segment.getLane(lane);
+        if(!beltLane.isSlotFree(slotProgress)) return 0;
+
+        BeltItemData item = new BeltItemData(stack.copy(), lane, slotProgress);
+        item.setRouteType(routeType);
+
+        if(segment.insertItem(item)) {
+            segment.markDirty();
+            return stack.getCount();
+        }
+        return 0;
+    }
+
+    private boolean canInsertToConveyor(EnumFacing outputSide) {
+        BlockPos conveyorPos = pos.offset(outputSide);
+        Block block = world.getBlockState(conveyorPos).getBlock();
+        if(!(block instanceof BlockConveyor)) return false;
+
+        BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, conveyorPos);
+        if(segment == null) return false;
+
+        int blockIndex = segment.getBlockIndex(conveyorPos);
+        if(blockIndex < 0) return false;
+
+        double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+        for(int lane = 0; lane < segment.getLaneCount(); lane++) {
+            if(segment.getLane(lane).isSlotFree(slotProgress)) return true;
+        }
+        return false;
+    }
+
+    private int insertStackToOldConveyor(EnumFacing outputSide, IConveyorBelt belt, ItemStack stack) {
+        int xCoord = pos.getX();
+        int yCoord = pos.getY();
+        int zCoord = pos.getZ();
+
+        EntityMovingItem moving = new EntityMovingItem(world);
+        Vec3d itemPos = new Vec3d(
+                xCoord + 0.5 + outputSide.getDirectionVec().getX() * 0.55,
+                yCoord + 0.5 + outputSide.getDirectionVec().getY() * 0.55,
+                zCoord + 0.5 + outputSide.getDirectionVec().getZ() * 0.55
+        );
+        Vec3d snap = belt.getClosestSnappingPosition(world,
+                new BlockPos(xCoord + outputSide.getDirectionVec().getX(),
+                        yCoord + outputSide.getDirectionVec().getY(),
+                        zCoord + outputSide.getDirectionVec().getZ()),
+                itemPos);
+        moving.setPosition(snap.x, snap.y, snap.z);
+        moving.setItemStack(stack.copy());
+        world.spawnEntity(moving);
+        return stack.getCount();
+    }
+
+    private int insertStackToHandler(EnumFacing outputSide, TileEntity targetTe, ItemStack stack) {
+        EnumFacing accessFace = outputSide.getOpposite();
+        IItemHandler handler = null;
+
+        if(targetTe.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, accessFace)) {
+            handler = targetTe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, accessFace);
+        } else if(targetTe.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)) {
+            handler = targetTe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        }
+
+        if(handler == null) return 0;
+
+        ItemStack remaining = stack.copy();
+        for(int i = 0; i < handler.getSlots() && !remaining.isEmpty(); i++) {
+            remaining = handler.insertItem(i, remaining, false);
+        }
+
+        return stack.getCount() - remaining.getCount();
+    }
+
+    private boolean handlerHasSpace(EnumFacing outputSide, TileEntity targetTe) {
+        EnumFacing accessFace = outputSide.getOpposite();
+        IItemHandler handler = null;
+
+        if(targetTe.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, accessFace)) {
+            handler = targetTe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, accessFace);
+        } else if(targetTe.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)) {
+            handler = targetTe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        }
+
+        if(handler == null) return false;
+
+        for(int i = 0; i < handler.getSlots(); i++) {
+            ItemStack slotStack = handler.getStackInSlot(i);
+            if(slotStack.isEmpty() || slotStack.getCount() < slotStack.getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int findBestLaneForSideEntry(BlockConveyor conveyor, boolean fromLeft) {
         double[] offsets = conveyor.getLaneOffsets();
         if(offsets.length <= 1) return 0;
@@ -229,13 +466,10 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
                     ItemStack extracted = inv.extractItem(handlerSlot, toSend, true);
 
                     if(!extracted.isEmpty()) {
-                        ItemStack toInsert = extracted.copy();
-                        BeltItemData item = new BeltItemData(toInsert, lane, slotProgress);
-                        item.setRouteType(routeType);
-
-                        if(segment.insertItem(item)) {
-                            inv.extractItem(handlerSlot, extracted.getCount(), false);
-                            return extracted.getCount();
+                        int inserted = tryInsertStackToLane(segment, lane, slotProgress, routeType, extracted);
+                        if(inserted > 0) {
+                            inv.extractItem(handlerSlot, inserted, false);
+                            return inserted;
                         }
                     }
                 }

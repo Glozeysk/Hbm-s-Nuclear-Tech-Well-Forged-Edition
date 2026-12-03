@@ -192,13 +192,27 @@ public class GUICraneRouter extends GuiInfoContainer {
 
         for(int i = 0; i < 6; i++) {
             if(isHovered(mouseX, mouseY, getPortX(i), getPortY(i), 18, 18)) {
-                if(getModeSafe(i) != TileEntityCraneRouter.MODE_INPUT) {
-                    selectedOutput = i;
-                    playClick();
-                    NBTTagCompound data = new NBTTagCompound();
-                    data.setInteger("toggle", i);
-                    PacketThreading.createSendToServerThreadedPacket(new NBTControlPacket(data, router.getPos()));
+                int current = getModeSafe(i);
+                boolean manual = router.isManualOverride(i);
+                int next;
+                if(current == TileEntityCraneRouter.MODE_NONE) {
+                    next = TileEntityCraneRouter.MODE_OUTPUT;
+                } else if(current == TileEntityCraneRouter.MODE_OUTPUT) {
+                    next = TileEntityCraneRouter.MODE_INPUT;
+                } else if(!manual) {
+                    next = TileEntityCraneRouter.MODE_INPUT; // lock auto input as manual
+                } else {
+                    next = TileEntityCraneRouter.MODE_NONE;
                 }
+                if(next == TileEntityCraneRouter.MODE_OUTPUT) {
+                    selectedOutput = i;
+                } else if(selectedOutput == i) {
+                    selectedOutput = -1;
+                }
+                playClick();
+                NBTTagCompound data = new NBTTagCompound();
+                data.setInteger("toggle", i);
+                PacketThreading.createSendToServerThreadedPacket(new NBTControlPacket(data, router.getPos()));
                 return;
             }
         }
@@ -235,18 +249,26 @@ public class GUICraneRouter extends GuiInfoContainer {
         for(int i = 0; i < 6; i++) {
             if(isHovered(mouseX, mouseY, getPortX(i), getPortY(i), 18, 18)) {
                 int mode = getModeSafe(i);
-                String modeText = mode == TileEntityCraneRouter.MODE_INPUT ? "INPUT (auto)"
+                boolean manual = router.isManualOverride(i);
+                String modeText = mode == TileEntityCraneRouter.MODE_INPUT ? (manual ? "INPUT (manual)" : "INPUT (auto)")
                         : mode == TileEntityCraneRouter.MODE_OUTPUT ? "OUTPUT" : "OFF";
 
                 List<String> tooltip = new ArrayList<>();
                 tooltip.add("§e" + SIDE_NAMES[i] + " §7- " + modeText);
                 if(mode == TileEntityCraneRouter.MODE_INPUT) {
-                    tooltip.add("§8Auto-detected input, cannot change");
+                    if(manual) {
+                        tooltip.add("§7Click to disable this input");
+                        tooltip.add("§8Manual input can point at any block");
+                    } else {
+                        tooltip.add("§7Click to lock as manual input");
+                        tooltip.add("§8Auto-detected from a feeding conveyor");
+                    }
                 } else if(mode == TileEntityCraneRouter.MODE_OUTPUT) {
-                    tooltip.add("§7Click to disable this output");
+                    tooltip.add("§7Click to switch to input");
                     tooltip.add("§8Weight: §f" + getWeightSafe(i));
                 } else {
                     tooltip.add("§7Click to enable as output");
+                    tooltip.add("§8Cycle: OFF -> OUTPUT -> INPUT");
                 }
                 drawHoveringText(tooltip, mouseX, mouseY);
                 return;

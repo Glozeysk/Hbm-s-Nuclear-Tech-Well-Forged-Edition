@@ -76,7 +76,8 @@ public abstract class BlockCraneInserterBase extends BlockCraneBase implements I
             worked = ((TileEntityCraneInserterBase) te).tryFillTeDirect(toAdd);
         }
 
-        if(!worked) {
+        // tryInsertDirect shrinks the stack by the accepted amount, so drop any remainder.
+        if(!worked || !toAdd.isEmpty()) {
             EntityItem drop = new EntityItem(world, x + 0.5, y + 0.5, z + 0.5, toAdd.copy());
             world.spawnEntity(drop);
         }

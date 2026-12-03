@@ -36,7 +36,9 @@ public abstract class TileEntityCraneInserterBase extends TileEntityCraneBase im
         TileEntity targetTe = world.getTileEntity(pos.offset(outputSide));
         if (targetTe == null) return 0;
         if (targetTe instanceof TileEntityCraneInserterBase) return 0;
-        if (targetTe instanceof TileEntityCraneEjectorBase) return 0;
+        if (targetTe instanceof TileEntityCraneEjectorBase) {
+            return ((TileEntityCraneEjectorBase) targetTe).tryAcceptDirect(stack);
+        }
 
         EnumFacing accessFace = outputSide.getOpposite();
         IItemHandler targetCap = null;
@@ -58,7 +60,9 @@ public abstract class TileEntityCraneInserterBase extends TileEntityCraneBase im
         TileEntity targetTe = world.getTileEntity(pos.offset(outputSide));
         if (targetTe == null) return false;
         if (targetTe instanceof TileEntityCraneInserterBase) return false;
-        if (targetTe instanceof TileEntityCraneEjectorBase) return false;
+        if (targetTe instanceof TileEntityCraneEjectorBase) {
+            return ((TileEntityCraneEjectorBase) targetTe).canAcceptDirectAny();
+        }
 
         EnumFacing accessFace = outputSide.getOpposite();
         IItemHandler targetCap = null;
