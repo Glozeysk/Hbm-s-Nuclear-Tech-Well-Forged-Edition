@@ -1,24 +1,40 @@
 package com.hbm.render.tileentity;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
 import com.hbm.tileentity.network.TileEntityCraneRouter;
 
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ItemOverrideList;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Overlays a coloured frame on every side of the router that is configured as
- * an output, and the crane output-side texture on every side configured as an
- * input. The output frames are transparent in the middle, so the block's default
- * per-side textures stay visible. Disabled sides get no overlay at all.
+ * Draws the configured input side with the crane output-side texture and adds a
+ * coloured frame to configured outputs. Input faces are rendered through
+ * {@link net.minecraft.client.renderer.BlockModelRenderer} so they receive the
+ * same world lighting and ambient occlusion as the block model itself; they are
+ * not a flat TESR overlay.
  */
 public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCraneRouter> {
 
@@ -26,9 +42,6 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
             EnumFacing.NORTH, EnumFacing.UP, EnumFacing.EAST,
             EnumFacing.SOUTH, EnumFacing.DOWN, EnumFacing.WEST
     };
-
-    /** Opaque side texture used to mark manually/auto-detected input faces. */
-    private static final ResourceLocation INPUT_TEXTURE = tex("crane_side_out");
 
     /** One transparent frame overlay per world direction, matching the router's colour palette. */
     private static final ResourceLocation[] OUTPUT_TEXTURES = {
@@ -40,8 +53,14 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
             tex("crane_router_out_west")
     };
 
+    private static final String INPUT_SPRITE = "hbm:blocks/crane_side_out";
+
     /** Small outward offset so the overlay never z-fights with the block model. */
     private static final float OFFSET = 0.002F;
+
+    private static Map<EnumFacing, BakedQuad> inputQuads;
+    private static TextureAtlasSprite cachedInputSprite;
+    private static IBakedModel cachedBaseModel;
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(RefStrings.MODID + ":textures/blocks/" + name + ".png");
@@ -50,6 +69,8 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
     @Override
     public void render(TileEntityCraneRouter te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
         if(te.modes == null) return;
+
+        renderInputFaces(te, x, y, z);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
@@ -63,24 +84,12 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         // The frame is an overlay; transparent pixels must not write depth.
         GlStateManager.depthMask(false);
+        // The output marker is meant to be a readable, bright indicator.
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
 
-        // Input faces get the crane's output-side texture so they are easy to spot in-world.
-        int packedLight = te.getWorld() != null ? te.getWorld().getCombinedLight(te.getPos(), 0) : 0;
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, packedLight & 0xFFFF, packedLight >> 16);
-        bindTexture(INPUT_TEXTURE);
-        for(int i = 0; i < 6; i++) {
-            if(te.modes[i] != TileEntityCraneRouter.MODE_INPUT) continue;
-
-            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            addFace(buffer, SIDE_DIRS[i]);
-            tessellator.draw();
-        }
-
-        // The output marker is meant to be a readable, bright indicator.
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
         for(int i = 0; i < 6; i++) {
             if(te.modes[i] != TileEntityCraneRouter.MODE_OUTPUT) continue;
 
@@ -95,6 +104,199 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         GlStateManager.disableBlend();
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
+    }
+
+    /**
+     * Renders the input texture as a real block-model quad, so the normal world
+     * lightmap, face shading and ambient occlusion are applied by BlockModelRenderer.
+     */
+    private void renderInputFaces(TileEntityCraneRouter te, double x, double y, double z) {
+        boolean hasInput = false;
+        for(int i = 0; i < 6; i++) {
+            if(te.modes[i] == TileEntityCraneRouter.MODE_INPUT) {
+                hasInput = true;
+                break;
+            }
+        }
+        if(!hasInput) return;
+
+        IBlockState state = te.getWorld().getBlockState(te.getPos());
+        Map<EnumFacing, BakedQuad> quads = getInputQuads(state);
+        if(quads.isEmpty()) return;
+
+        int[] modes = new int[6];
+        for(int i = 0; i < 6; i++) {
+            modes[indexForSide(SIDE_DIRS[i])] = te.modes[i];
+        }
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        GlStateManager.disableLighting();
+        GlStateManager.disableBlend();
+        GlStateManager.enableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.depthMask(false);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelRenderer().renderModel(
+                te.getWorld(), new InputOverlayModel(quads, modes, cachedBaseModel), state, te.getPos(), buffer, false);
+        tessellator.draw();
+
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.popMatrix();
+    }
+
+    private static Map<EnumFacing, BakedQuad> getInputQuads(IBlockState state) {
+        TextureAtlasSprite sprite = Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(INPUT_SPRITE);
+        if(sprite == null) return Collections.emptyMap();
+
+        IBakedModel base = Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelShapes().getModelForState(state);
+        if(base == null) return Collections.emptyMap();
+
+        if(inputQuads != null && sprite == cachedInputSprite && base == cachedBaseModel) {
+            return inputQuads;
+        }
+
+        Map<EnumFacing, BakedQuad> result = new EnumMap<>(EnumFacing.class);
+
+        for(EnumFacing side : EnumFacing.values()) {
+            BakedQuad quad = findQuad(base, state, side);
+            if(quad != null) {
+                result.put(side, remapQuad(quad, side, sprite));
+            }
+        }
+
+        cachedInputSprite = sprite;
+        cachedBaseModel = base;
+        inputQuads = result;
+        return result;
+    }
+
+    private static BakedQuad findQuad(IBakedModel model, IBlockState state, EnumFacing side) {
+        List<BakedQuad> quads = model.getQuads(state, side, 0L);
+        if(quads != null && !quads.isEmpty()) return quads.get(0);
+
+        // Some models put their faces into the general quad list instead.
+        quads = model.getQuads(state, null, 0L);
+        if(quads != null) {
+            for(BakedQuad quad : quads) {
+                if(quad.getFace() == side) return quad;
+            }
+        }
+        return null;
+    }
+
+    /** Copies a block-model quad, offsets it outwards and remaps its UVs to the input sprite. */
+    private static BakedQuad remapQuad(BakedQuad quad, EnumFacing side, TextureAtlasSprite outSprite) {
+        int[] data = Arrays.copyOf(quad.getVertexData(), quad.getVertexData().length);
+        VertexFormat format = quad.getFormat();
+        int vertexSize = format.getIntegerSize();
+        // getUvOffsetById returns a byte offset; vertex data is indexed in ints.
+        int uvOffset = format.hasUvOffset(0) ? format.getUvOffsetById(0) / 4 : 4;
+
+        TextureAtlasSprite inSprite = quad.getSprite();
+        float inMinU = inSprite.getMinU();
+        float inRangeU = inSprite.getMaxU() - inMinU;
+        float inMinV = inSprite.getMinV();
+        float inRangeV = inSprite.getMaxV() - inMinV;
+        float outMinU = outSprite.getMinU();
+        float outRangeU = outSprite.getMaxU() - outMinU;
+        float outMinV = outSprite.getMinV();
+        float outRangeV = outSprite.getMaxV() - outMinV;
+
+        if(inRangeU <= 0.0F || inRangeV <= 0.0F) {
+            return quad;
+        }
+
+        for(int vertex = 0; vertex < 4; vertex++) {
+            int base = vertex * vertexSize;
+
+            float px = Float.intBitsToFloat(data[base]);
+            float py = Float.intBitsToFloat(data[base + 1]);
+            float pz = Float.intBitsToFloat(data[base + 2]);
+            data[base] = Float.floatToRawIntBits(px + side.getXOffset() * OFFSET);
+            data[base + 1] = Float.floatToRawIntBits(py + side.getYOffset() * OFFSET);
+            data[base + 2] = Float.floatToRawIntBits(pz + side.getZOffset() * OFFSET);
+
+            int uIndex = base + uvOffset;
+            int vIndex = uIndex + 1;
+            float u = Float.intBitsToFloat(data[uIndex]);
+            float v = Float.intBitsToFloat(data[vIndex]);
+            float newU = outMinU + (u - inMinU) / inRangeU * outRangeU;
+            float newV = outMinV + (v - inMinV) / inRangeV * outRangeV;
+            data[uIndex] = Float.floatToRawIntBits(newU);
+            data[vIndex] = Float.floatToRawIntBits(newV);
+        }
+
+        return new BakedQuad(data, quad.getTintIndex(), side, outSprite,
+                quad.shouldApplyDiffuseLighting(), format);
+    }
+
+    private static int indexForSide(EnumFacing side) {
+        for(int i = 0; i < SIDE_DIRS.length; i++) {
+            if(SIDE_DIRS[i] == side) return i;
+        }
+        return 0;
+    }
+
+    private static class InputOverlayModel implements IBakedModel {
+        private final Map<EnumFacing, BakedQuad> quads;
+        private final int[] modes;
+        private final IBakedModel base;
+
+        private InputOverlayModel(Map<EnumFacing, BakedQuad> quads, int[] modes, IBakedModel base) {
+            this.quads = quads;
+            this.modes = modes;
+            this.base = base;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand) {
+            if(side == null) return Collections.emptyList();
+
+            int index = indexForSide(side);
+            if(modes[index] != TileEntityCraneRouter.MODE_INPUT) return Collections.emptyList();
+
+            BakedQuad quad = quads.get(side);
+            return quad == null ? Collections.emptyList() : Collections.singletonList(quad);
+        }
+
+        @Override
+        public boolean isAmbientOcclusion() {
+            return true;
+        }
+
+        @Override
+        public boolean isGui3d() {
+            return false;
+        }
+
+        @Override
+        public boolean isBuiltInRenderer() {
+            return false;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleTexture() {
+            return base != null ? base.getParticleTexture() : Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite();
+        }
+
+        @Override
+        public ItemCameraTransforms getItemCameraTransforms() {
+            return base != null ? base.getItemCameraTransforms() : ItemCameraTransforms.DEFAULT;
+        }
+
+        @Override
+        public ItemOverrideList getOverrides() {
+            return base != null ? base.getOverrides() : ItemOverrideList.NONE;
+        }
     }
 
     /** Adds a full 1x1 quad for the given world facing, using standard block UVs. */
