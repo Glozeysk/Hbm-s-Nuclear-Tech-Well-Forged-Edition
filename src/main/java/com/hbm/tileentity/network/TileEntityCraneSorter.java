@@ -3,6 +3,7 @@ package com.hbm.tileentity.network;
 import api.hbm.block.IConveyorInput;
 import api.hbm.block.IConveyorOutput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorVertical.Mode;
 import com.hbm.blocks.network.conveyor.BeltItemData;
 import com.hbm.blocks.network.conveyor.BeltLane;
 import com.hbm.blocks.network.conveyor.BeltSegment;
@@ -77,6 +78,16 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
             return convFacing == dir.getOpposite();
         }
 
+        TileEntity neighborTe = world.getTileEntity(neighbor);
+        if (neighborTe instanceof TileEntityConveyorVertical) {
+            Mode verticalMode = ((TileEntityConveyorVertical) neighborTe).getMode();
+            // The sorter cannot output to the horizontal sides of a vertical
+            // conveyor, and above/below is an input only when the column points here.
+            if (dir == EnumFacing.UP) return verticalMode == Mode.DOWN;
+            if (dir == EnumFacing.DOWN) return verticalMode == Mode.UP;
+            return true;
+        }
+
         return false;
     }
 
@@ -117,6 +128,8 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
                 validDirs.add(dir);
             }
         }
+
+        validDirs.removeIf(dir -> !canSendToDirection(dir, stack));
 
         if(validDirs.isEmpty()) {
             return 0;
@@ -308,6 +321,11 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
             remaining = handler.insertItem(i, remaining, false);
         }
         return remaining;
+    }
+
+    public int getMode(EnumFacing side) {
+        int index = getIndexFromDirection(side);
+        return index >= 0 ? modes[index] : MODE_NONE;
     }
 
     private EnumFacing getDirectionFromIndex(int index) {

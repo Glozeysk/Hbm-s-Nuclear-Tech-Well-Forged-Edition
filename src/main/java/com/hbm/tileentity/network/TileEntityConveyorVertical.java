@@ -125,6 +125,18 @@ public class TileEntityConveyorVertical extends TileEntity implements ITickable 
             if (routerMode == TileEntityCraneRouter.MODE_INPUT) return Mode.UP;
         }
 
+        // Sorter below: if its UP side has a pattern it feeds the column up,
+        // otherwise the column feeds the sorter down.
+        if (below instanceof TileEntityCraneSorter) {
+            int sorterMode = ((TileEntityCraneSorter) below).getMode(EnumFacing.UP);
+            return sorterMode == TileEntityCraneSorter.MODE_NONE ? Mode.DOWN : Mode.UP;
+        }
+        // Sorter above: same logic, mirrored.
+        if (above instanceof TileEntityCraneSorter) {
+            int sorterMode = ((TileEntityCraneSorter) above).getMode(EnumFacing.DOWN);
+            return sorterMode == TileEntityCraneSorter.MODE_NONE ? Mode.UP : Mode.DOWN;
+        }
+
         return Mode.NONE;
     }
 
@@ -250,6 +262,10 @@ public class TileEntityConveyorVertical extends TileEntity implements ITickable 
         item.motionY = dir == EnumFacing.UP ? 0.05D : -0.05D;
         item.motionZ = 0.0D;
         world.spawnEntity(item);
+    }
+
+    public Mode getMode() {
+        return mode;
     }
 
     public boolean acceptFromNeighbor(ItemStack stack, int lane, Mode sourceMode) {
