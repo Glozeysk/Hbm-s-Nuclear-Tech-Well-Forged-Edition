@@ -10,6 +10,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
+import net.minecraftforge.common.model.TRSRTransformation;
 import org.apache.commons.lang3.tuple.Pair;
 
 import javax.vecmath.Matrix4f;
@@ -64,6 +65,10 @@ public class BakedModelCustom implements IBakedModel {
 	@Override
 	public Pair<? extends IBakedModel, Matrix4f> handlePerspective(TransformType cameraTransformType) {
 		renderer.type = cameraTransformType;
+
+		if (renderer.useIdentityTransform()) {
+			return Pair.of(this, TRSRTransformation.identity().getMatrix());
+		}
 
 		if (renderer.itemModel == null || renderer.itemModel == this) {
 			return Pair.of(this, null);

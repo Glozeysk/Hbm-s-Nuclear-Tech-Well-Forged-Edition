@@ -1,5 +1,8 @@
 {
 	"variants": {
-		"normal": { "model": "hbm:machine_diesel" }
+		"facing=north": { "model": "hbm:machine_diesel" },
+		"facing=south": { "model": "hbm:machine_diesel" },
+		"facing=west": { "model": "hbm:machine_diesel" },
+		"facing=east": { "model": "hbm:machine_diesel" }
 	}
 }
