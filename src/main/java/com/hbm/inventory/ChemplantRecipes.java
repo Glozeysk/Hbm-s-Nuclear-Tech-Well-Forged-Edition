@@ -212,7 +212,6 @@ public class ChemplantRecipes {
 
 		makeRecipe(990, "PC", null, new FluidStack[]{ new FluidStack(ModForgeFluids.xylene, 500), new FluidStack(ModForgeFluids.phosgene, 500) }, new AStack[] { new ComparableStack(ModItems.ingot_polycarbonate, 1) }, null, 100);
 
-		makeRecipe(996, "CONVEYOR_LUBRICATION", new AStack[]{new ComparableStack(ModBlocks.conveyor, 8)}, new FluidStack[]{new FluidStack(ModForgeFluids.lubricant, 1000)}, new AStack[]{new ComparableStack(ModBlocks.conveyor_express, 8)}, null, 80);
 		
 		makeRecipe(1000, "CRYOFRAC", null, new FluidStack[]{ new FluidStack(ModForgeFluids.air, 16000) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.nitrogen, 500), new FluidStack(ModForgeFluids.argon, 200) }, 1200);
 	}
