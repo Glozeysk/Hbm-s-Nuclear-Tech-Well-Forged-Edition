@@ -42,6 +42,8 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
 
     /** Small outward offset so the overlay never z-fights with the block model. */
     private static final float OFFSET = 0.002F;
+    /** Keep the overlay readable even when the router itself is in a fully unlit spot. */
+    private static final int MIN_LIGHT = 120;
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(RefStrings.MODID + ":textures/blocks/" + name + ".png");
@@ -71,7 +73,9 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         // same per-face shade as a normal block model. This keeps the input
         // texture and output frames integrated with the surrounding block.
         int packedLight = te.getWorld().getCombinedLight(te.getPos(), 0);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, packedLight & 0xFFFF, packedLight >> 16);
+        int blockLight = Math.max(MIN_LIGHT, packedLight & 0xFFFF);
+        int skyLight = Math.max(MIN_LIGHT, packedLight >> 16);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, blockLight, skyLight);
 
         bindTexture(INPUT_TEXTURE);
         for(int i = 0; i < 6; i++) {
