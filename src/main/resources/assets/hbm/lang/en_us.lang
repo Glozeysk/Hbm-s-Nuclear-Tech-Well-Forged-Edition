@@ -3789,6 +3789,7 @@ itemGroup.tabBlocks=NTM Blocks
 itemGroup.tabConsumable=NTM Consumables and Gear
 itemGroup.tabControl=NTM Machine Items and Fuel
 itemGroup.tabMachine=NTM Machines
+itemGroup.tabLogistics=NTM Logistics
 itemGroup.tabMissile=NTM Missiles and Satellites
 itemGroup.tabNuke=NTM Bombs
 itemGroup.tabParts=NTM Resources and Parts

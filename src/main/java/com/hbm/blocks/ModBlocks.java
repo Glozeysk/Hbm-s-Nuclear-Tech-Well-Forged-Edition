@@ -899,8 +899,8 @@ public class ModBlocks {
 	public static final Block turret_brandon = new TurretBrandon(Material.IRON, "turret_brandon").setHardness(5.0F).setResistance(600.0F).setCreativeTab(MainRegistry.weaponTab);
 	
 	//Rails
-	public static final Block rail_highspeed = new RailHighspeed("rail_highspeed").setHardness(5.0F).setResistance(10.0F).setCreativeTab(CreativeTabs.TRANSPORTATION);
-	public static final Block rail_booster = new RailBooster("rail_booster").setHardness(5.0F).setResistance(10.0F).setCreativeTab(CreativeTabs.TRANSPORTATION);
+	public static final Block rail_highspeed = new RailHighspeed("rail_highspeed").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block rail_booster = new RailBooster("rail_booster").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.logisticsTab);
 	
 	//Machines
 	public static final Block machine_siren = new MachineSiren(Material.IRON, "machine_siren").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
@@ -975,10 +975,10 @@ public class ModBlocks {
 	public static final Block crate_lead = new BlockCrate(Material.IRON, "crate_lead").setSoundType(SoundType.METAL).setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.consumableTab);
 	public static final Block crate_metal = new BlockCrate(Material.IRON, "crate_metal").setSoundType(SoundType.METAL).setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.consumableTab);
 	public static final Block crate_red = new BlockCrate(Material.IRON, "crate_red").setSoundType(SoundType.METAL).setHardness(5.0F).setResistance(10.0F).setCreativeTab(null);
-	public static final Block crate_iron = new BlockStorageCrate(Material.IRON, "crate_iron").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crate_steel = new BlockStorageCrate(Material.IRON, "crate_steel").setHardness(5.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crate_desh = new BlockStorageCrate(Material.IRON, "crate_desh").setSoundType(SoundType.METAL).setHardness(7.5F).setResistance(300.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crate_tungsten = new BlockStorageCrateRadResistant(Material.IRON, "crate_tungsten").setSoundType(SoundType.METAL).setHardness(15F).setResistance(10000.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block crate_iron = new BlockStorageCrate(Material.IRON, "crate_iron").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crate_steel = new BlockStorageCrate(Material.IRON, "crate_steel").setHardness(5.0F).setResistance(20.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crate_desh = new BlockStorageCrate(Material.IRON, "crate_desh").setSoundType(SoundType.METAL).setHardness(7.5F).setResistance(300.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crate_tungsten = new BlockStorageCrateRadResistant(Material.IRON, "crate_tungsten").setSoundType(SoundType.METAL).setHardness(15F).setResistance(10000.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block crate_can = new BlockCanCrate(Material.WOOD, "crate_can").setSoundType(SoundType.WOOD).setHardness(1.0F).setResistance(2.5F).setCreativeTab(MainRegistry.consumableTab);
 	public static final Block crate_jungle = new BlockJungleCrate(Material.ROCK, "crate_jungle").setSoundType(SoundType.STONE).setHardness(1.0F).setResistance(2.5F).setCreativeTab(MainRegistry.consumableTab);
 	public static final Block crate_ammo = new BlockAmmoCrate(Material.IRON, "crate_ammo").setSoundType(SoundType.METAL).setHardness(1.0F).setResistance(2.5F).setCreativeTab(MainRegistry.consumableTab);
@@ -1167,38 +1167,38 @@ public class ModBlocks {
 	public static final Block anvil_osmiridium = new NTMAnvil(Material.IRON, 8, "anvil_osmiridium").setCreativeTab(MainRegistry.machineTab);
 	public static final Block anvil_murky = new NTMAnvil(Material.IRON, 1916169, "anvil_murky").setCreativeTab(MainRegistry.machineTab);
 	
-	public static final Block conveyor = new BlockConveyor(Material.IRON, "conveyor").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_double = new BlockConveyorDouble(Material.IRON, "conveyor_double").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor = new BlockConveyor(Material.IRON, "conveyor").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_double = new BlockConveyorDouble(Material.IRON, "conveyor_double").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
-	public static final Block conveyor_express = new BlockConveyorExpress(Material.IRON, "conveyor_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_double_express = new BlockConveyorDoubleExpress(Material.IRON, "conveyor_double_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_express = new BlockConveyorExpress(Material.IRON, "conveyor_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_double_express = new BlockConveyorDoubleExpress(Material.IRON, "conveyor_double_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
-	public static final Block conveyor_vertical = new BlockConveyorVertical(Material.IRON, "conveyor_vertical", 0.0625D, 1).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_vertical_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_fast", 0.1875D, 1).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_vertical_double = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double", 0.0625D, 2).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_vertical_double_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double_fast", 0.1875D, 2).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_vertical = new BlockConveyorVertical(Material.IRON, "conveyor_vertical", 0.0625D, 1).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_vertical_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_fast", 0.1875D, 1).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_vertical_double = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double", 0.0625D, 2).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_vertical_double_fast = new BlockConveyorVertical(Material.IRON, "conveyor_vertical_double_fast", 0.1875D, 2).setCreativeTab(MainRegistry.logisticsTab);
 
-	public static final Block conveyor_chute = new BlockConveyorChute(Material.IRON, "conveyor_chute").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block conveyor_lift = new BlockConveyorLift(Material.IRON, "conveyor_lift").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block conveyor_chute = new BlockConveyorChute(Material.IRON, "conveyor_chute").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_lift = new BlockConveyorLift(Material.IRON, "conveyor_lift").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
-	public static final Block crane_ejector = new CraneEjector(Material.IRON, "crane_ejector").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block crane_ejector = new CraneEjector(Material.IRON, "crane_ejector").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block crane_ejector_alt = new CraneEjectorAlt(Material.IRON, "crane_ejector_alt").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_ejector_alt_2 = new CraneEjectorAlt2(Material.IRON, "crane_ejector_alt_2").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_ejector_alt_3 = new CraneEjectorAlt3(Material.IRON, "crane_ejector_alt_3").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_ejector_alt_4 = new CraneEjectorAlt4(Material.IRON, "crane_ejector_alt_4").setHardness(3.0F).setResistance(2.0F);
 
-	public static final Block crane_inserter = new CraneInserter(Material.IRON, "crane_inserter").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block crane_inserter = new CraneInserter(Material.IRON, "crane_inserter").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block crane_inserter_alt = new CraneInserterAlt(Material.IRON, "crane_inserter_alt").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_inserter_alt_2 = new CraneInserterAlt2(Material.IRON, "crane_inserter_alt_2").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_inserter_alt_3 = new CraneInserterAlt3(Material.IRON, "crane_inserter_alt_3").setHardness(3.0F).setResistance(2.0F);
 	public static final Block crane_inserter_alt_4 = new CraneInserterAlt4(Material.IRON, "crane_inserter_alt_4").setHardness(3.0F).setResistance(2.0F);
 
-	public static final Block crane_boxer = new CraneBoxer(Material.IRON, "crane_boxer").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crane_unboxer = new CraneUnboxer(Material.IRON, "crane_unboxer").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crane_sorter = new CraneSorter(Material.IRON, "crane_sorter").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
-	public static final Block crane_grabber = new CraneGrabber(Material.IRON, "crane_grabber").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block crane_boxer = new CraneBoxer(Material.IRON, "crane_boxer").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crane_unboxer = new CraneUnboxer(Material.IRON, "crane_unboxer").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crane_sorter = new CraneSorter(Material.IRON, "crane_sorter").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block crane_grabber = new CraneGrabber(Material.IRON, "crane_grabber").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
-	public static final Block crane_router = new BlockCraneRouter(Material.IRON, "crane_router").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.machineTab);
+	public static final Block crane_router = new BlockCraneRouter(Material.IRON, "crane_router").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
 	//The usual machines
 	public static final Block machine_nuke_furnace_off = new MachineNukeFurnace(false, "machine_nuke_furnace_off", true).setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
@@ -1560,7 +1560,7 @@ public class ModBlocks {
 	public static final Block fluid_duct_mk3_solid = new BlockFluidPipeMk3Solid(Material.IRON, "fluid_duct_mk3_solid").setHardness(15.0F).setResistance(10000.0F).setCreativeTab(MainRegistry.templateTab);
 	public static final Block fluid_duct_mk3_solid_sealed = new BlockFluidPipeMk3SolidRadResistant(Material.IRON, "fluid_duct_mk3_solid_sealed").setHardness(15.0F).setResistance(20000.0F).setCreativeTab(MainRegistry.templateTab);
 	
-	public static final Block chain = new BlockChain(Material.IRON, "dungeon_chain").setHardness(0.25F).setResistance(2.0F).setCreativeTab(MainRegistry.blockTab);
+	public static final Block chain = new BlockChain(Material.IRON, "dungeon_chain").setHardness(0.25F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	
 	public static final Block ladder_sturdy = new BlockNTMLadder("ladder_sturdy").setHardness(0.25F).setResistance(2.0F).setCreativeTab(MainRegistry.blockTab);
 	public static final Block ladder_iron = new BlockNTMLadder("ladder_iron").setHardness(0.25F).setResistance(2.0F).setCreativeTab(MainRegistry.blockTab);

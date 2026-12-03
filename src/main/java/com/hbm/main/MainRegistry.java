@@ -44,6 +44,7 @@ import com.hbm.creativetabs.ResourceTab;
 import com.hbm.creativetabs.BlockTab;
 import com.hbm.creativetabs.ConsumableTab;
 import com.hbm.creativetabs.ControlTab;
+import com.hbm.creativetabs.LogisticsTab;
 import com.hbm.creativetabs.MachineTab;
 import com.hbm.creativetabs.MissileTab;
 import com.hbm.creativetabs.NukeTab;
@@ -430,6 +431,8 @@ public class MainRegistry {
 	public static CreativeTabs blockTab = new BlockTab(CreativeTabs.getNextID(), "tabBlocks");
 	// machines, structure parts
 	public static CreativeTabs machineTab = new MachineTab(CreativeTabs.getNextID(), "tabMachine");
+	// conveyors, cranes, rails, storage crates
+	public static CreativeTabs logisticsTab = new LogisticsTab(CreativeTabs.getNextID(), "tabLogistics");
 	// bombs
 	public static CreativeTabs nukeTab = new NukeTab(CreativeTabs.getNextID(), "tabNuke");
 	// missiles, satellites

@@ -3848,6 +3848,7 @@ itemGroup.tabBlocks=Руды и блоки NTM
 itemGroup.tabConsumable=Расходные материалы и снаряжение NTM
 itemGroup.tabControl=Топливо и элементы механизмов NTM
 itemGroup.tabMachine=Механизмы NTM
+itemGroup.tabLogistics=Логистика NTM
 itemGroup.tabMissile=Ракеты и спутники NTM
 itemGroup.tabNuke=Бомбы NTM
 itemGroup.tabParts=Ресурсы и детали NTM
