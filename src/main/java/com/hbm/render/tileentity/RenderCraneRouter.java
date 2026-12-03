@@ -16,9 +16,9 @@ import net.minecraft.util.ResourceLocation;
 
 /**
  * Overlays a coloured frame on every side of the router that is configured as
- * an output, and the crane output-side texture on every side configured as an
- * input. The output frames are transparent in the middle, so the block's default
- * per-side textures stay visible. Disabled sides get no overlay at all.
+ * an output. The frame textures are transparent in the middle, so the block's
+ * default per-side textures (crane_in / crane_side_in) stay visible. Inputs and
+ * disabled sides get no overlay at all.
  */
 public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCraneRouter> {
 
@@ -26,9 +26,6 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
             EnumFacing.NORTH, EnumFacing.UP, EnumFacing.EAST,
             EnumFacing.SOUTH, EnumFacing.DOWN, EnumFacing.WEST
     };
-
-    /** Opaque side texture used to mark manually/auto-detected input faces. */
-    private static final ResourceLocation INPUT_TEXTURE = tex("crane_side_out");
 
     /** One transparent frame overlay per world direction, matching the router's colour palette. */
     private static final ResourceLocation[] OUTPUT_TEXTURES = {
@@ -42,8 +39,6 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
 
     /** Small outward offset so the overlay never z-fights with the block model. */
     private static final float OFFSET = 0.002F;
-    /** Keep the overlay readable even when the router itself is in a fully unlit spot. */
-    private static final int MIN_LIGHT = 120;
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(RefStrings.MODID + ":textures/blocks/" + name + ".png");
@@ -65,60 +60,26 @@ public class RenderCraneRouter extends TileEntitySpecialRenderer<TileEntityCrane
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         // The frame is an overlay; transparent pixels must not write depth.
         GlStateManager.depthMask(false);
+        // The output marker is meant to be a readable, bright indicator.
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
 
-        // Use the world light at the router for every overlay, and apply the
-        // same per-face shade as a normal block model. This keeps the input
-        // texture and output frames integrated with the surrounding block.
-        int packedLight = te.getWorld().getCombinedLight(te.getPos(), 0);
-        int blockLight = Math.max(MIN_LIGHT, packedLight & 0xFFFF);
-        int skyLight = Math.max(MIN_LIGHT, packedLight >> 16);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, blockLight, skyLight);
-
-        bindTexture(INPUT_TEXTURE);
-        for(int i = 0; i < 6; i++) {
-            if(te.modes[i] != TileEntityCraneRouter.MODE_INPUT) continue;
-
-            float shade = faceShade(SIDE_DIRS[i]);
-            GlStateManager.color(shade, shade, shade, 1.0F);
-            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            addFace(buffer, SIDE_DIRS[i]);
-            tessellator.draw();
-        }
-
         for(int i = 0; i < 6; i++) {
             if(te.modes[i] != TileEntityCraneRouter.MODE_OUTPUT) continue;
 
-            float shade = faceShade(SIDE_DIRS[i]);
-            GlStateManager.color(shade, shade, shade, 1.0F);
             bindTexture(OUTPUT_TEXTURES[i]);
             buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
             addFace(buffer, SIDE_DIRS[i]);
             tessellator.draw();
         }
 
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
-    }
-
-    /** Vanilla block-model face brightness values. */
-    private static float faceShade(EnumFacing side) {
-        switch(side) {
-        case DOWN: return 0.5F;
-        case UP: return 1.0F;
-        case NORTH:
-        case SOUTH: return 0.8F;
-        case WEST:
-        case EAST: return 0.6F;
-        default: return 1.0F;
-        }
     }
 
     /** Adds a full 1x1 quad for the given world facing, using standard block UVs. */
