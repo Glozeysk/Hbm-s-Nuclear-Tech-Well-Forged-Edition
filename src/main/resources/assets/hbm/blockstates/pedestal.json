@@ -1,0 +1,6 @@
+{
+    "variants": {
+        "shaft=false": { "model": "hbm:pedestal" },
+        "shaft=true":  { "model": "hbm:pedestal" }
+    }
+}

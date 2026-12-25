@@ -1,0 +1,18 @@
+{
+    "variants": {
+        "face=down,secret=false":  { "model": "hbm:brick_red_top", "x": 180 },
+        "face=up,secret=false":    { "model": "hbm:brick_red_top" },
+        "face=north,secret=false": { "model": "hbm:brick_red" },
+        "face=south,secret=false": { "model": "hbm:brick_red", "y": 180 },
+        "face=west,secret=false":  { "model": "hbm:brick_red", "y": 270 },
+        "face=east,secret=false":  { "model": "hbm:brick_red", "y": 90 },
+        "face=none,secret=false":  { "model": "hbm:brick_red_base" },
+        "face=down,secret=true":   { "model": "hbm:brick_red_top", "x": 180 },
+        "face=up,secret=true":     { "model": "hbm:brick_red_top" },
+        "face=north,secret=true":  { "model": "hbm:brick_red" },
+        "face=south,secret=true":  { "model": "hbm:brick_red", "y": 180 },
+        "face=west,secret=true":   { "model": "hbm:brick_red", "y": 270 },
+        "face=east,secret=true":   { "model": "hbm:brick_red", "y": 90 },
+        "face=none,secret=true":   { "model": "hbm:brick_red_base" }
+    }
+}

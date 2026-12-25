@@ -5407,3 +5407,14 @@ chat.wiring.already=Кабель уже проведён!
 chat.wiring.not_enough_wire=Не хватает провода!
 desc.cable_drum=§bПКМ с проводом в левой руке, чтобы его намотать
 desc.crane_inserter=ПКМ отвёрткой для смены направления!
+
+tile.stone_keyhole.name=Странный камень
+tile.stone_keyhole_meta.name=Странный кирпич красной комнаты
+tile.brick_red.name=Кирпичи красной комнаты
+tile.door_red.name=Красная дверь
+item.door_red.name=Красная дверь
+item.key_red_cracked.name=Сломанный ключ
+item.key_red_cracked.desc=???
+tile.pedestal.name=Пьедестал
+hbm.achievement.redRoom=Другая сторона
+hbm.achievement.redRoom.desc=?

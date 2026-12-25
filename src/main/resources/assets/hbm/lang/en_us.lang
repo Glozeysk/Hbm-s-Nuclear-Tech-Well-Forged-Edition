@@ -5310,3 +5310,14 @@ gui.fluid_identifier_next=Next
 chat.wiring.already=Wiring Already Exists!
 chat.wiring.not_enough_wire=Not Enough Wire!
 desc.cable_drum=§bRight-Click with a wire in our left hand to wind it
+
+tile.stone_keyhole.name=Strange Stone
+tile.stone_keyhole_meta.name=Strange Red Room Brick
+tile.brick_red.name=Red Room Brick
+tile.door_red.name=Red Door
+item.door_red.name=Red Door
+item.key_red_cracked.name=Cracked Key
+item.key_red_cracked.desc=???
+tile.pedestal.name=Pedestal
+hbm.achievement.redRoom=The Other Side
+hbm.achievement.redRoom.desc=?
