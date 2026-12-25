@@ -48,6 +48,7 @@ public final class BeltBufCodec {
         buf.writeFloat((float) item.getProgress());
         buf.writeBoolean(item.isStopped());
         buf.writeByte(item.getRouteType());
+        buf.writeFloat(item.getYaw());
         writeItemStack(buf, item.getStack());
     }
 
@@ -57,12 +58,14 @@ public final class BeltBufCodec {
         double progress = buf.readFloat();
         boolean stopped = buf.readBoolean();
         int routeType = buf.readByte();
+        float yaw = buf.readFloat();
         ItemStack stack = readItemStack(buf);
 
         BeltItemData item = new BeltItemData(stack, lane, progress);
         item.setUniqueId(uid);
         item.setStopped(stopped);
         item.setRouteType(routeType);
+        item.setYaw(yaw);
         return item;
     }
 }

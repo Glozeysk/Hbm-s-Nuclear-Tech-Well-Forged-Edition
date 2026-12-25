@@ -1,9 +1,12 @@
 package com.hbm.blocks.network.conveyor.block;
 
 import api.hbm.block.IConveyorBelt;
+import api.hbm.block.IConveyorItem;
 import api.hbm.block.IConveyorLaneProvider;
 import api.hbm.block.IConveyorLaneSelector;
+import api.hbm.block.IConveyorPackage;
 import api.hbm.block.IConveyorVectorProvider;
+import api.hbm.block.IEnterableBlock;
 import api.hbm.block.IToolable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.network.conveyor.*;
@@ -41,7 +44,7 @@ import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
 
-public class BlockConveyor extends Block implements IConveyorBelt, IToolable {
+public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlock, IToolable {
 
 	public static final PropertyDirection FACING = BlockHorizontal.FACING;
 	public static final PropertyEnum<CurveType> CURVE = PropertyEnum.create("curve", CurveType.class);
@@ -211,28 +214,132 @@ public class BlockConveyor extends Block implements IConveyorBelt, IToolable {
 
 	@Override
 	public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
-		if (world.isRemote) return;
+		if (entity instanceof EntityItem) {
+			// Items are picked up by the belt and later ejected at the open end by BeltSegment.
+			if (world.isRemote) return;
+			if (entity.ticksExisted > 10 && !entity.isDead) {
+				BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
+				if (segment == null) return;
 
-		if (entity instanceof EntityItem && entity.ticksExisted > 10 && !entity.isDead) {
-			BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
-			if (segment == null) return;
+				int blockIndex = segment.getBlockIndex(pos);
+				if (blockIndex < 0) return;
 
-			int blockIndex = segment.getBlockIndex(pos);
-			if (blockIndex < 0) return;
+				Vec3d entityPos = new Vec3d(entity.posX, entity.posY, entity.posZ);
+				int lane = getClosestLaneIndex(world, pos, entityPos);
+				if (lane < 0 || lane >= segment.getLaneCount()) return;
 
-			Vec3d entityPos = new Vec3d(entity.posX, entity.posY, entity.posZ);
-			int lane = getClosestLaneIndex(world, pos, entityPos);
-			if (lane < 0 || lane >= segment.getLaneCount()) return;
+				double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5;
+				BeltLane beltLane = segment.getLane(lane);
+				if (!beltLane.isSlotFree(slotProgress)) return;
 
-			double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5;
-			BeltLane beltLane = segment.getLane(lane);
-			if (!beltLane.isSlotFree(slotProgress)) return;
+				ItemStack stack = ((EntityItem) entity).getItem().copy();
+				if (segment.insertStack(stack, lane, slotProgress)) {
+					entity.setDead();
+				}
+			}
+			return;
+		}
 
-			ItemStack stack = ((EntityItem) entity).getItem().copy();
-			if (segment.insertStack(stack, lane, slotProgress)) {
-				entity.setDead();
+		if (entity.isDead || entity.noClip) return;
+		if (entity.isSneaking()) return;
+		// The local player is moved client-side too, otherwise the server's motion
+		// would fight the player's own movement. Other entities are server-driven.
+		if (world.isRemote && !(entity instanceof EntityPlayer)) return;
+
+		// Only entities standing directly on the 4px-high belt model are carried.
+		double feetHeight = entity.posY - pos.getY();
+		if (feetHeight < 4.0D / 16.0D - 1.0E-4D || feetHeight > 4.1D / 16.0D) return;
+		// Only the block containing the entity's center may move it; never grab from neighbors.
+		if (entity.posX < pos.getX() || entity.posX >= pos.getX() + 1.0D) return;
+		if (entity.posZ < pos.getZ() || entity.posZ >= pos.getZ() + 1.0D) return;
+
+		EnumFacing moveDir = getLaneFacing(world, pos);
+		double speed = getConveyorSpeed() * 2.0D;
+		double along = entity.motionX * moveDir.getXOffset() + entity.motionZ * moveDir.getZOffset();
+
+		if (along < speed) {
+			double add = speed - along;
+			entity.motionX += moveDir.getXOffset() * add;
+			entity.motionZ += moveDir.getZOffset() * add;
+		}
+
+		Vec3d entityPos = new Vec3d(entity.posX, entity.posY, entity.posZ);
+		int lane = getClosestLaneIndex(world, pos, entityPos);
+		// Players can step off sideways freely instead of being pulled back to the lane center.
+		if (lane >= 0 && !(entity instanceof EntityPlayer)) {
+			double targetLateral = getLaneOffsets()[lane];
+			EnumFacing right = moveDir.rotateY();
+			double lateral = (entity.posX - (pos.getX() + 0.5D)) * right.getXOffset()
+					+ (entity.posZ - (pos.getZ() + 0.5D)) * right.getZOffset();
+			double correction = MathHelper.clamp((targetLateral - lateral) * 0.2D, -0.04D, 0.04D);
+			entity.motionX += right.getXOffset() * correction;
+			entity.motionZ += right.getZOffset() * correction;
+		}
+
+		// Keep the item-style ejection at an open end: if the next block is air,
+		// throw the entity forward and slightly upward as it leaves the belt.
+		BlockPos nextPos = pos.offset(moveDir);
+		Block nextBlock = world.getBlockState(nextPos).getBlock();
+		if (!(nextBlock instanceof BlockConveyor) && world.isAirBlock(nextPos)) {
+			double progress = getLaneProgress(pos, moveDir, entityPos);
+			if (progress > 0.6D) {
+				double ejectSpeed = speed * 1.5D;
+				double alongEject = entity.motionX * moveDir.getXOffset() + entity.motionZ * moveDir.getZOffset();
+				if (alongEject < ejectSpeed) {
+					double add = ejectSpeed - alongEject;
+					entity.motionX += moveDir.getXOffset() * add;
+					entity.motionZ += moveDir.getZOffset() * add;
+				}
+				entity.motionY = Math.max(entity.motionY, 0.1D);
 			}
 		}
+
+		entity.velocityChanged = true;
+	}
+
+	@Override
+	public boolean canItemEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorItem entity) {
+		BlockPos pos = new BlockPos(x, y, z);
+		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
+		if(segment == null) return false;
+
+		int blockIndex = segment.getBlockIndex(pos);
+		if(blockIndex < 0) return false;
+
+		int lane = getClosestLaneIndex(world, pos, new Vec3d(x + 0.5D, y + 0.25D, z + 0.5D));
+		if(lane < 0 || lane >= segment.getLaneCount()) return false;
+
+		return segment.getLane(lane).isSlotFree(blockIndex + BeltLane.ITEM_LENGTH * 0.5D);
+	}
+
+	@Override
+	public void onItemEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorItem entity) {
+		ItemStack stack = entity.getItemStack().copy();
+		if(stack.isEmpty()) return;
+
+		BlockPos pos = new BlockPos(x, y, z);
+		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
+		int blockIndex = segment == null ? -1 : segment.getBlockIndex(pos);
+		int lane = getClosestLaneIndex(world, pos, new Vec3d(x + 0.5D, y + 0.25D, z + 0.5D));
+
+		if(segment != null && blockIndex >= 0 && lane >= 0 && lane < segment.getLaneCount()) {
+			double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+			if(segment.insertStack(stack, lane, slotProgress)) {
+				segment.markDirty();
+				return;
+			}
+		}
+
+		world.spawnEntity(new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, stack));
+	}
+
+	@Override
+	public boolean canPackageEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorPackage entity) {
+		return false;
+	}
+
+	@Override
+	public void onPackageEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorPackage entity) {
 	}
 
 	@Override

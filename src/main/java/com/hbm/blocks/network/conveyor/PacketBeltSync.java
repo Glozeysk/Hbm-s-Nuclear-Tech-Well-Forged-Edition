@@ -23,6 +23,8 @@ public class PacketBeltSync extends ThreadedPacket {
     private float speed;
     private int laneCount;
     private double[] laneOffsets;
+    private boolean isVertical;
+    private boolean isUpward;
     private BeltItemData[] items;
 
     public PacketBeltSync() {}
@@ -34,6 +36,8 @@ public class PacketBeltSync extends ThreadedPacket {
         this.facingIndex = segment.getDirection().getIndex();
         this.speed = (float) segment.getSpeed();
         this.laneCount = segment.getLaneCount();
+        this.isVertical = segment.isVertical();
+        this.isUpward = segment.isUpward();
 
         if (!blockList.isEmpty()) {
             net.minecraft.world.World world = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(0);
@@ -66,6 +70,8 @@ public class PacketBeltSync extends ThreadedPacket {
         for (double offset : laneOffsets) {
             buf.writeFloat((float) offset);
         }
+        buf.writeBoolean(isVertical);
+        buf.writeBoolean(isUpward);
         buf.writeShort(items.length);
         for (BeltItemData item : items) {
             BeltBufCodec.writeBeltItem(buf, item);
@@ -88,6 +94,8 @@ public class PacketBeltSync extends ThreadedPacket {
         for (int i = 0; i < offsetCount; i++) {
             laneOffsets[i] = buf.readFloat();
         }
+        isVertical = buf.readBoolean();
+        isUpward = buf.readBoolean();
         int itemCount = buf.readShort() & 0xFFFF;
         items = new BeltItemData[itemCount];
         for (int i = 0; i < itemCount; i++) {
@@ -113,6 +121,8 @@ public class PacketBeltSync extends ThreadedPacket {
                         facing,
                         message.speed,
                         message.laneCount,
+                        message.isVertical,
+                        message.isUpward,
                         message.laneOffsets,
                         message.items
                 );

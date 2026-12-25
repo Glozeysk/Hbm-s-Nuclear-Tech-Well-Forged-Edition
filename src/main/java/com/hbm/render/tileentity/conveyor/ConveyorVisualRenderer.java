@@ -1,6 +1,7 @@
 package com.hbm.render.tileentity.conveyor;
 
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorChute;
 import com.hbm.blocks.network.conveyor.BeltItemData;
 import com.hbm.blocks.network.conveyor.ClientBeltItem;
 import com.hbm.blocks.network.conveyor.ClientBeltManager;
@@ -103,51 +104,73 @@ public class ConveyorVisualRenderer {
                 BlockPos blockPos = blocks.get(blockIndex);
 
                 if (!world.isBlockLoaded(blockPos)) continue;
+
                 Block block = world.getBlockState(blockPos).getBlock();
-                if (!(block instanceof BlockConveyor)) continue;
+                Vec3d wp;
+                float targetYaw;
 
-                BlockConveyor conveyor = (BlockConveyor) block;
-                double[] offsets = conveyor.getLaneOffsets();
-                int lane = item.lane;
-                if (lane < 0 || lane >= offsets.length) lane = 0;
+                if (segment.isVertical) {
+                    if (!(block instanceof BlockConveyorChute)) continue;
+                    double itemY;
+                    if (blockIndex >= blocks.size() - 1) {
+                        itemY = blockPos.getY() + 0.25D;
+                    } else {
+                        itemY = segment.isUpward
+                                ? blockPos.getY() + localProgress
+                                : blockPos.getY() + 1.0D - localProgress;
+                    }
+                    wp = new Vec3d(blockPos.getX() + 0.5D, itemY, blockPos.getZ() + 0.5D);
+                    targetYaw = item.yawInitialized ? item.targetYaw : 0.0F;
+                } else {
+                    if (!(block instanceof BlockConveyor) || block instanceof BlockConveyorChute) continue;
 
-                double interpLateral = item.getInterpolatedLateral(pt);
-                Vec3d wp = conveyor.getWorldPosition(blockPos, facing, interpLateral, localProgress);
-                float forwardYaw = yawFromFacing(facing);
-                float targetYaw = forwardYaw;
+                    BlockConveyor conveyor = (BlockConveyor) block;
+                    double[] offsets = conveyor.getLaneOffsets();
+                    int lane = item.lane;
+                    if (lane < 0 || lane >= offsets.length) lane = 0;
 
-                if (item.routeType != BeltItemData.ROUTE_FORWARD) {
-                    if (isDouble) {
-                        boolean isTurning = false;
-                        if (blockIndex == 0) {
-                            BlockPos behindPos = blockPos.offset(facing.getOpposite());
-                            Block behindBlock = world.getBlockState(behindPos).getBlock();
-                            if (behindBlock instanceof BlockConveyor) {
-                                BlockConveyor behindConveyor = (BlockConveyor) behindBlock;
-                                EnumFacing behindFacing = behindConveyor.getLaneFacing(world, behindPos);
-                                isTurning = behindFacing != facing;
-                            } else {
-                                isTurning = true;
+                    double interpLateral = item.getInterpolatedLateral(pt);
+                    wp = conveyor.getWorldPosition(blockPos, facing, interpLateral, localProgress);
+                    float forwardYaw = yawFromFacing(facing);
+                    targetYaw = forwardYaw;
+
+                    if (item.routeType != BeltItemData.ROUTE_FORWARD) {
+                        if (isDouble) {
+                            boolean isTurning = false;
+                            if (blockIndex == 0) {
+                                BlockPos behindPos = blockPos.offset(facing.getOpposite());
+                                Block behindBlock = world.getBlockState(behindPos).getBlock();
+                                if (behindBlock instanceof BlockConveyor) {
+                                    BlockConveyor behindConveyor = (BlockConveyor) behindBlock;
+                                    EnumFacing behindFacing = behindConveyor.getLaneFacing(world, behindPos);
+                                    isTurning = behindFacing != facing;
+                                } else {
+                                    isTurning = true;
+                                }
                             }
-                        }
 
-                        if (isTurning && localProgress < 0.625D) {
+                            if (isTurning && localProgress < 0.625D) {
+                                ConveyorRoute route = ConveyorRoute.getByType(item.routeType);
+                                if (route != null) {
+                                    wp = route.samplePosition(blockPos, facing, localProgress);
+                                    targetYaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
+                                }
+                            }
+                        } else {
                             ConveyorRoute route = ConveyorRoute.getByType(item.routeType);
-                            if (route != null) {
+                            if (route != null && localProgress < route.getMergeProgress()) {
                                 wp = route.samplePosition(blockPos, facing, localProgress);
                                 targetYaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
                             }
                         }
-                    } else {
-                        ConveyorRoute route = ConveyorRoute.getByType(item.routeType);
-                        if (route != null && localProgress < route.getMergeProgress()) {
-                            wp = route.samplePosition(blockPos, facing, localProgress);
-                            targetYaw = route.sampleYaw(blockPos, facing, localProgress, forwardYaw);
-                        }
                     }
                 }
 
-                item.setTargetYaw(targetYaw);
+                // Vertical segments keep the yaw the item had on the belt;
+                // only brand-new vertical items start at zero.
+                if(!segment.isVertical || !item.yawInitialized) {
+                    item.setTargetYaw(targetYaw);
+                }
                 ClientBeltManager.get().rememberYaw(item.uid, item.renderYaw);
                 float yaw = item.getInterpolatedYaw(pt);
 

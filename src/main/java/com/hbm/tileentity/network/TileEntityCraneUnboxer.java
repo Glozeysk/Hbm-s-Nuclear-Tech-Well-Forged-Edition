@@ -85,8 +85,12 @@ public class TileEntityCraneUnboxer extends TileEntityCraneBase implements IGUIP
                             cStack.setCount(toSend);
 
                             EntityMovingItem moving = new EntityMovingItem(world);
+                            BlockPos targetPos = new BlockPos(xCoord + inputSide.getDirectionVec().getX(), yCoord + inputSide.getDirectionVec().getY(), zCoord + inputSide.getDirectionVec().getZ());
                             Vec3d pos = new Vec3d(xCoord + 0.5 + inputSide.getDirectionVec().getX() * 0.55, yCoord + 0.5 + inputSide.getDirectionVec().getY() * 0.55, zCoord + 0.5 + inputSide.getDirectionVec().getZ() * 0.55);
-                            Vec3d snap = belt.getClosestSnappingPosition(world, new BlockPos(xCoord + inputSide.getDirectionVec().getX(), yCoord + inputSide.getDirectionVec().getY(), zCoord + inputSide.getDirectionVec().getZ()), pos);
+                            Vec3d snap = belt.getClosestSnappingPosition(world, targetPos, pos);
+                            if(b instanceof com.hbm.blocks.network.conveyor.block.BlockConveyor && !(b instanceof com.hbm.blocks.network.conveyor.block.BlockConveyorChute)) {
+                                moving.updateYawFromFacing(((com.hbm.blocks.network.conveyor.block.BlockConveyor) b).getLaneFacing(world, targetPos));
+                            }
                             moving.setPosition(snap.x, snap.y, snap.z);
                             moving.setItemStack(cStack);
                             world.spawnEntity(moving);

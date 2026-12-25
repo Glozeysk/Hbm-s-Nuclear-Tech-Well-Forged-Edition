@@ -21,6 +21,7 @@ public class BeltItemData {
     private double progress;
     private boolean stopped;
     private int routeType;
+    private float yaw;
 
     public BeltItemData(ItemStack stack, int lane, double progress) {
         this.uniqueId = UID_COUNTER.getAndIncrement();
@@ -45,6 +46,8 @@ public class BeltItemData {
     public void setStopped(boolean stopped) { this.stopped = stopped; }
     public int getRouteType() { return routeType; }
     public void setRouteType(int routeType) { this.routeType = routeType; }
+    public float getYaw() { return yaw; }
+    public void setYaw(float yaw) { this.yaw = yaw; }
 
     public NBTTagCompound writeToNBT() {
         NBTTagCompound nbt = new NBTTagCompound();
@@ -54,6 +57,7 @@ public class BeltItemData {
         nbt.setDouble("Progress", progress);
         nbt.setBoolean("Stopped", stopped);
         nbt.setInteger("RouteType", routeType);
+        nbt.setFloat("Yaw", yaw);
         return nbt;
     }
 
@@ -65,6 +69,7 @@ public class BeltItemData {
         data.progress = nbt.getDouble("Progress");
         data.stopped = nbt.getBoolean("Stopped");
         data.routeType = nbt.getInteger("RouteType");
+        data.yaw = nbt.getFloat("Yaw");
         return data;
     }
 }

@@ -45,7 +45,7 @@ public class RenderMovingItem extends Render<EntityMovingItem> {
 			applyYawAroundPivot(yaw, ITEM_PIVOT_X, ITEM_PIVOT_Z);
 		}
 
-		GL11.glScaled(0.5D, 0.5D, 0.5D);
+		GL11.glScaled(0.4D, 0.4D, 0.4D);
 
 		if (!isBlock) {
 			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);

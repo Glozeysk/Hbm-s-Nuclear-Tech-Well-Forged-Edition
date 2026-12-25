@@ -113,11 +113,11 @@ public class ClientBeltSegment {
                 );
 
                 Float previousYaw = ClientBeltManager.get().getLastYaw(si.getUniqueId());
-                if (previousYaw != null) {
-                    newItem.renderYaw = previousYaw;
-                    newItem.prevRenderYaw = previousYaw;
-                    newItem.yawInitialized = true;
-                }
+                float baseYaw = previousYaw != null ? previousYaw : si.getYaw();
+                newItem.renderYaw = baseYaw;
+                newItem.prevRenderYaw = baseYaw;
+                newItem.targetYaw = baseYaw;
+                newItem.yawInitialized = true;
 
                 itemMap.put(si.getUniqueId(), newItem);
                 if (newLane >= 0 && newLane < laneCount) {

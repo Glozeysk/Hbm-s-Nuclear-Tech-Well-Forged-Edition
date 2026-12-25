@@ -326,6 +326,7 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
 
         BeltItemData item = new BeltItemData(stack.copy(), lane, slotProgress);
         item.setRouteType(routeType);
+        item.setYaw(segment.getSegmentYaw());
 
         if(segment.insertItem(item)) {
             segment.markDirty();

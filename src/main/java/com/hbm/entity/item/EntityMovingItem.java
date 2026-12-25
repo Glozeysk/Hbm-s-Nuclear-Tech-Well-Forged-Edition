@@ -2,6 +2,14 @@ package com.hbm.entity.item;
 
 import api.hbm.block.IConveyorItem;
 import api.hbm.block.IEnterableBlock;
+import com.hbm.blocks.network.conveyor.BeltItemData;
+import com.hbm.blocks.network.conveyor.BeltLane;
+import com.hbm.blocks.network.conveyor.BeltSegment;
+import com.hbm.blocks.network.conveyor.BeltSegmentManager;
+import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorChute;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -16,6 +24,11 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 
 public class EntityMovingItem extends EntityMovingConveyorObject implements IConveyorItem {
+
+    /** Set for short side-transfer animations; prevents the source lift/chute queue from recapturing it. */
+    public boolean ignoreLiftQueue = false;
+    /** Closing block that spawned this side-transfer entity. */
+    public BlockPos transitionSource = null;
 
 	public static final DataParameter<ItemStack> STACK = EntityDataManager.createKey(EntityMovingItem.class, DataSerializers.ITEM_STACK);
 	private static final DataParameter<Float> SYNC_YAW = EntityDataManager.createKey(EntityMovingItem.class, DataSerializers.FLOAT);
@@ -92,7 +105,16 @@ public class EntityMovingItem extends EntityMovingConveyorObject implements ICon
 	}
 
 	@Override
+	protected int getSpawnWaitTicks() {
+		return ignoreLiftQueue ? 0 : 5;
+	}
+
+	@Override
 	public void onUpdate() {
+		if(!world.isRemote && handleBeltConversion()) {
+			return;
+		}
+
 		super.onUpdate();
 
 		if (world.isRemote) {
@@ -115,6 +137,75 @@ public class EntityMovingItem extends EntityMovingConveyorObject implements ICon
 
 			this.rotationYaw = clientYaw;
 		}
+	}
+
+	/**
+	 * Converts legacy moving items into the queue system as soon as they stand on a
+	 * new conveyor block. Returning true stops legacy movement for this tick (either
+	 * the entity was consumed, or it is waiting for a free slot on the belt).
+	 */
+	private boolean handleBeltConversion() {
+		BlockPos p = new BlockPos(posX, posY, posZ);
+		net.minecraft.block.Block block = world.getBlockState(p).getBlock();
+
+		if (block instanceof BlockConveyorChute) {
+			if (ignoreLiftQueue && transitionSource != null && transitionSource.equals(p)) {
+				// Side-transfer entity is still in its source closing block: let the
+				// legacy trajectory carry it sideways to the target.
+				return false;
+			}
+			return insertIntoChuteEntry(p);
+		}
+
+		if (block instanceof BlockConveyor) {
+			return insertIntoHorizontalBelt(p, (BlockConveyor) block);
+		}
+
+		return false;
+	}
+
+	private boolean insertIntoChuteEntry(BlockPos p) {
+		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, p);
+		if (segment == null) return false;
+		if (!segment.isEntrySlotFree(0)) {
+			return true; // Wait instead of letting the legacy entity climb vertically.
+		}
+
+		BeltItemData item = new BeltItemData(getItemStack(), 0, segment.getEntryProgress());
+		item.setYaw(wrapDegrees(this.rotationYaw));
+		if (segment.insertItemAtEntry(item)) {
+			segment.markDirty();
+			setDead();
+		}
+		return true;
+	}
+
+	private boolean insertIntoHorizontalBelt(BlockPos p, BlockConveyor conveyor) {
+		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, p);
+		if (segment == null) return false;
+
+		int index = segment.getBlockIndex(p);
+		if (index < 0) return false;
+
+		Vec3d entityPos = new Vec3d(posX, posY, posZ);
+		int lane = conveyor.getClosestLaneIndex(world, p, entityPos);
+		if (lane < 0 || lane >= segment.getLaneCount()) lane = 0;
+
+		EnumFacing facing = conveyor.getLaneFacing(world, p);
+		double local = conveyor.getLaneProgress(p, facing, entityPos);
+		double progress = index + MathHelper.clamp(local, BeltLane.ITEM_LENGTH * 0.5D, 1.0D - BeltLane.ITEM_LENGTH * 0.5D);
+
+		if (!segment.getLane(lane).isSlotFree(progress)) {
+			return true; // Wait at the entry until the belt slot frees up.
+		}
+
+		BeltItemData item = new BeltItemData(getItemStack(), lane, progress);
+		item.setYaw(segment.getSegmentYaw());
+		if (segment.insertItem(item)) {
+			segment.markDirty();
+			setDead();
+		}
+		return true;
 	}
 
 	@Override

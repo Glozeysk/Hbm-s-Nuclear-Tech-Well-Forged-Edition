@@ -1,6 +1,8 @@
 package com.hbm.blocks.network.conveyor;
 
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorChute;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorLift;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.lib.RefStrings;
 import net.minecraft.block.Block;
@@ -51,6 +53,9 @@ public final class BeltSegmentManager {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         if (!(block instanceof BlockConveyor)) return null;
+        if (block instanceof BlockConveyorChute) {
+            return getOrCreateVerticalSegment(world, pos, (BlockConveyorChute) block);
+        }
 
         BlockConveyor conveyor = (BlockConveyor) block;
         EnumFacing facing = conveyor.getLaneFacing(world, pos);
@@ -63,6 +68,53 @@ public final class BeltSegmentManager {
         BeltSegment segment = new BeltSegment(chain, facing, speed, laneCount);
         registerSegment(world, segment);
         return segment;
+    }
+
+    private static BeltSegment getOrCreateVerticalSegment(World world, BlockPos pos, BlockConveyorChute block) {
+        BeltSegment existing = getSegmentAt(world, pos);
+        if (existing != null) return existing;
+
+        boolean upward = block instanceof BlockConveyorLift;
+        List<BlockPos> column = buildVerticalChain(world, pos, upward);
+        if (column.isEmpty()) return null;
+
+        EnumFacing direction = upward ? EnumFacing.UP : EnumFacing.DOWN;
+        double verticalSpeed = block.getConveyorSpeed() * (upward ? 3.0D : 4.0D);
+        BeltSegment segment = new BeltSegment(column, direction, verticalSpeed,
+                Math.max(1, block.getLaneCount()), true, upward);
+        registerSegment(world, segment);
+        return segment;
+    }
+
+    private static List<BlockPos> buildVerticalChain(World world, BlockPos pos, boolean upward) {
+        List<BlockPos> column = new ArrayList<>();
+
+        if (upward) {
+            BlockPos bottom = pos;
+            while (isFlowBlockAt(world, bottom.down(), true)) bottom = bottom.down();
+            BlockPos check = bottom;
+            while (isFlowBlockAt(world, check, true)) {
+                column.add(check);
+                check = check.up();
+            }
+        } else {
+            BlockPos top = pos;
+            while (isFlowBlockAt(world, top.up(), false)) top = top.up();
+            BlockPos check = top;
+            while (isFlowBlockAt(world, check, false)) {
+                column.add(check);
+                check = check.down();
+            }
+        }
+
+        return column;
+    }
+
+    private static boolean isFlowBlockAt(World world, BlockPos pos, boolean upward) {
+        if (world == null || !world.isBlockLoaded(pos)) return false;
+        Block block = world.getBlockState(pos).getBlock();
+        if (upward) return block instanceof BlockConveyorLift;
+        return block instanceof BlockConveyorChute && !(block instanceof BlockConveyorLift);
     }
 
     private static List<BlockPos> buildChain(World world, BlockPos origin, EnumFacing facing, BlockConveyor conveyorType) {
@@ -95,6 +147,7 @@ public final class BeltSegmentManager {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         if (!(block instanceof BlockConveyor)) return false;
+        if (block instanceof BlockConveyorChute) return false;
         BlockConveyor conv = (BlockConveyor) block;
         if (conv.getLaneFacing(world, pos) != facing) return false;
         if (conv.getConveyorSpeed() != type.getConveyorSpeed()) return false;
@@ -129,13 +182,53 @@ public final class BeltSegmentManager {
 
     public static void onBlockPlaced(World world, BlockPos pos) {
         if (world.isRemote) return;
-        rebuildMergedSegment(world, pos);
+
+        Block block = world.getBlockState(pos).getBlock();
+        if (block instanceof BlockConveyorChute) {
+            rebuildVerticalSegment(world, pos);
+        } else {
+            rebuildMergedSegment(world, pos);
+        }
+    }
+
+    private static void rebuildVerticalSegment(World world, BlockPos pos) {
+        Block block = world.getBlockState(pos).getBlock();
+        if (!(block instanceof BlockConveyorChute)) return;
+
+        boolean upward = block instanceof BlockConveyorLift;
+        List<BlockPos> column = buildVerticalChain(world, pos, upward);
+        if (column.isEmpty()) return;
+
+        Set<BeltSegment> affected = new HashSet<>();
+        for (BlockPos bp : column) {
+            BeltSegment seg = getSegmentAt(world, bp);
+            if (seg != null) affected.add(seg);
+        }
+
+        List<BeltItemSnapshot> snapshots = new ArrayList<>();
+        for (BeltSegment seg : affected) snapshots.addAll(snapshotSegmentItems(seg));
+        for (BeltSegment seg : affected) unregisterSegment(world, seg);
+
+        BeltSegment merged = getOrCreateVerticalSegment(world, pos, (BlockConveyorChute) block);
+        if (merged == null) return;
+
+        restoreSnapshotsToSegment(merged, snapshots);
+        merged.markDirty();
+
+        if (world instanceof WorldServer) {
+            sendSync((WorldServer) world, merged);
+            merged.clearDirty();
+        }
     }
 
     private static void rebuildMergedSegment(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         if (!(block instanceof BlockConveyor)) return;
+        if (block instanceof BlockConveyorChute) {
+            rebuildVerticalSegment(world, pos);
+            return;
+        }
 
         BlockConveyor conveyor = (BlockConveyor) block;
         EnumFacing facing = conveyor.getLaneFacing(world, pos);
@@ -202,7 +295,8 @@ public final class BeltSegmentManager {
                     itemBlock,
                     localProgress,
                     item.getUniqueId(),
-                    item.isStopped()
+                    item.isStopped(),
+                    item.getYaw()
             );
 
             if (itemBlock.equals(pos)) {
@@ -250,6 +344,12 @@ public final class BeltSegmentManager {
 
     public static void onBlockRotated(World world, BlockPos pos) {
         if (world.isRemote) return;
+
+        Block rotatedBlock = world.getBlockState(pos).getBlock();
+        if (rotatedBlock instanceof BlockConveyorChute) {
+            rebuildVerticalSegment(world, pos);
+            return;
+        }
 
         BeltSegment old = getSegmentAt(world, pos);
         if (old != null) {
@@ -299,7 +399,8 @@ public final class BeltSegmentManager {
                     blockPos,
                     localProgress,
                     item.getUniqueId(),
-                    item.isStopped()
+                    item.isStopped(),
+                    item.getYaw()
             ));
         }
 
@@ -318,6 +419,7 @@ public final class BeltSegmentManager {
             );
             restored.setUniqueId(snapshot.uid);
             restored.setStopped(snapshot.stopped);
+            restored.setYaw(snapshot.yaw);
             segment.insertItem(restored);
         }
     }
@@ -326,7 +428,10 @@ public final class BeltSegmentManager {
         Block block = oldState.getBlock();
         Vec3d dropPos;
 
-        if (block instanceof BlockConveyor) {
+        if (block instanceof BlockConveyorChute) {
+            double y = pos.getY() + 0.25D;
+            dropPos = new Vec3d(pos.getX() + 0.5D, y, pos.getZ() + 0.5D);
+        } else if (block instanceof BlockConveyor) {
             BlockConveyor conveyor = (BlockConveyor) block;
             EnumFacing facing = oldState.getValue(BlockConveyor.FACING).getOpposite();
             dropPos = conveyor.getLanePoint(pos, facing, snapshot.lane, snapshot.localProgress);
@@ -419,14 +524,16 @@ public final class BeltSegmentManager {
         private final double localProgress;
         private final long uid;
         private final boolean stopped;
+        private final float yaw;
 
-        private BeltItemSnapshot(ItemStack stack, int lane, BlockPos blockPos, double localProgress, long uid, boolean stopped) {
+        private BeltItemSnapshot(ItemStack stack, int lane, BlockPos blockPos, double localProgress, long uid, boolean stopped, float yaw) {
             this.stack = stack.copy();
             this.lane = lane;
             this.blockPos = blockPos;
             this.localProgress = localProgress;
             this.uid = uid;
             this.stopped = stopped;
+            this.yaw = yaw;
         }
     }
 }

@@ -2,6 +2,8 @@ package com.hbm.blocks.network.conveyor;
 
 import api.hbm.block.IConveyorInput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorChute;
+import com.hbm.entity.item.EntityMovingItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
@@ -14,6 +16,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,16 +34,24 @@ public class BeltSegment {
     private BeltLane[] lanes;
     private boolean dirty = false;
     private long segmentId;
+    private final boolean vertical;
+    private final boolean upward;
 
     private boolean[] exitBlocked;
 
     private static long nextSegmentId = Long.MIN_VALUE;
 
     public BeltSegment(List<BlockPos> blocks, EnumFacing direction, double speed, int laneCount) {
+        this(blocks, direction, speed, laneCount, false, false);
+    }
+
+    public BeltSegment(List<BlockPos> blocks, EnumFacing direction, double speed, int laneCount, boolean vertical, boolean upward) {
         this.blocks.addAll(blocks);
         this.direction = direction;
         this.speed = speed;
         this.laneCount = laneCount;
+        this.vertical = vertical;
+        this.upward = upward;
         this.lanes = new BeltLane[laneCount];
         for (int i = 0; i < laneCount; i++) {
             lanes[i] = new BeltLane(blocks.size(), MAX_ITEMS_PER_BLOCK);
@@ -56,6 +68,8 @@ public class BeltSegment {
     public int getLength() { return blocks.size(); }
     public double getMaxProgress() { return blocks.size(); }
     public boolean isDirty() { return dirty; }
+    public boolean isVertical() { return vertical; }
+    public boolean isUpward() { return upward; }
     public void clearDirty() { dirty = false; }
     public void markDirty() { dirty = true; }
 
@@ -78,6 +92,92 @@ public class BeltSegment {
     public BeltLane getLane(int lane) {
         if (lane < 0 || lane >= laneCount) return lanes[0];
         return lanes[lane];
+    }
+
+    public double getEntryProgress() {
+        return BeltLane.ITEM_LENGTH * 0.5D;
+    }
+
+    public float getSegmentYaw() {
+        if (vertical) return 0.0F;
+        switch(direction) {
+        case SOUTH: return 0.0F;
+        case WEST: return 90.0F;
+        case NORTH: return 180.0F;
+        case EAST: return -90.0F;
+        default: return 0.0F;
+        }
+    }
+
+    /** Vertical entry blocks hold one item; regular blocks hold four. */
+    public boolean isEntrySlotFree(int lane) {
+        if (!vertical) {
+            return getLane(lane).isSlotFree(getEntryProgress());
+        }
+
+        for (BeltItemData item : getLane(lane).getItems()) {
+            if (item.getProgress() < 1.0D - EPS) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean insertStackAtEntry(ItemStack stack, int lane) {
+        if (stack.isEmpty()) return false;
+        if (lane < 0 || lane >= laneCount) lane = 0;
+        if (!isEntrySlotFree(lane)) return false;
+        return insertStack(stack, lane, getEntryProgress());
+    }
+
+    /** Transfers an existing item while keeping its UID, so the client can keep its yaw. */
+    public boolean insertItemAtEntry(BeltItemData item) {
+        if (item == null || item.getStack().isEmpty()) return false;
+        int lane = item.getLane();
+        if (lane < 0 || lane >= laneCount) {
+            lane = 0;
+            item.setLane(0);
+        }
+        if (!isEntrySlotFree(lane)) return false;
+        item.setProgress(getEntryProgress());
+        return insertItem(item);
+    }
+
+    public boolean insertItemAt(BeltItemData item, double progress) {
+        if (item == null || item.getStack().isEmpty()) return false;
+        int lane = item.getLane();
+        if (lane < 0 || lane >= laneCount) {
+            lane = 0;
+            item.setLane(0);
+        }
+        item.setProgress(progress);
+        return insertItem(item);
+    }
+
+    public Vec3d getItemWorldPosition(World world, int blockIndex, double localProgress, int lane) {
+        if (blocks.isEmpty()) return Vec3d.ZERO;
+        if (blockIndex < 0) blockIndex = 0;
+        if (blockIndex >= blocks.size()) blockIndex = blocks.size() - 1;
+        BlockPos pos = blocks.get(blockIndex);
+
+        if (vertical) {
+            double y;
+            if (blockIndex >= blocks.size() - 1) {
+                // Closing block: keep the item at the side-output level.
+                y = pos.getY() + 0.25D;
+            } else {
+                // Regular blocks use the same 2-4-4-2 slot points as a belt:
+                // 0.125, 0.375, 0.625, 0.875, interpolated continuously.
+                y = upward ? pos.getY() + localProgress : pos.getY() + 1.0D - localProgress;
+            }
+            return new Vec3d(pos.getX() + 0.5D, y, pos.getZ() + 0.5D);
+        }
+
+        Block block = world.getBlockState(pos).getBlock();
+        if (block instanceof BlockConveyor) {
+            return ((BlockConveyor) block).getLanePoint(pos, direction, lane, localProgress);
+        }
+        return new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
     }
 
     public void tick(World world) {
@@ -151,6 +251,20 @@ public class BeltSegment {
         Block nextBlock = world.getBlockState(nextPos).getBlock();
         TileEntity nextTe = world.getTileEntity(nextPos);
 
+        if (vertical) {
+            checkExitStateVertical(world, nextPos, nextBlock, nextTe);
+            return;
+        }
+
+        if (nextBlock instanceof BlockConveyorChute) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            for (int l = 0; l < laneCount; l++) {
+                int targetLane = next == null ? 0 : Math.min(l, next.getLaneCount() - 1);
+                exitBlocked[l] = next == null || !next.isEntrySlotFree(targetLane);
+            }
+            return;
+        }
+
         if (nextBlock instanceof BlockConveyor) {
             BeltSegment nextSegment = BeltSegmentManager.getSegmentAt(world, nextPos);
             if (nextSegment != null) {
@@ -190,6 +304,26 @@ public class BeltSegment {
         BlockPos nextPos = lastBlock.offset(direction);
         Block nextBlock = world.getBlockState(nextPos).getBlock();
         TileEntity nextTe = world.getTileEntity(nextPos);
+
+        if (vertical) {
+            return tryTransferVertical(world, item, lane, nextPos, nextBlock, nextTe);
+        }
+
+        if (nextBlock instanceof BlockConveyorChute) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            if (next != null) {
+                int targetLane = Math.min(lane, next.getLaneCount() - 1);
+                BeltItemData transferred = new BeltItemData(item.getStack(), targetLane, next.getEntryProgress());
+                transferred.setUniqueId(item.getUniqueId());
+                transferred.setRouteType(BeltItemData.ROUTE_FORWARD);
+                transferred.setYaw(item.getYaw());
+                if (next.insertItemAtEntry(transferred)) {
+                    next.markDirty();
+                    return true;
+                }
+            }
+            return false;
+        }
 
         if (nextBlock instanceof BlockConveyor) {
             BlockConveyor nextConveyor = (BlockConveyor) nextBlock;
@@ -232,6 +366,7 @@ public class BeltSegment {
                     BeltItemData transferred = new BeltItemData(item.getStack(), targetLane, entryProgress);
                     transferred.setUniqueId(item.getUniqueId());
                     transferred.setRouteType(routeType);
+                    transferred.setYaw(item.getYaw());
                     boolean inserted = nextLaneBelt.addSorted(transferred);
 
                     if (!inserted) {
@@ -256,6 +391,308 @@ public class BeltSegment {
                 if (item.getStack().isEmpty()) {
                     return true;
                 }
+                dirty = true;
+                return false;
+            }
+            return false;
+        }
+
+        ejectItem(world, item, lane);
+        return true;
+    }
+
+
+
+    /** -1 = no side target, 0 = target exists but full, 1 = target can accept. */
+    private int getSideTargetState(World world, BlockPos terminalPos) {
+        IBlockState state = world.getBlockState(terminalPos);
+        if(!(state.getBlock() instanceof BlockConveyorChute)) return -1;
+
+        EnumFacing facing = state.getValue(BlockConveyor.FACING);
+        for(EnumFacing side : new EnumFacing[]{facing, facing.getOpposite(), facing.rotateY(), facing.rotateYCCW()}) {
+            BlockPos pos = terminalPos.offset(side);
+            Block block = world.getBlockState(pos).getBlock();
+            TileEntity te = world.getTileEntity(pos);
+
+            if(block instanceof BlockConveyor && !(block instanceof BlockConveyorChute)) {
+                BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, pos);
+                if(next != null) {
+                    int index = next.getBlockIndex(pos);
+                    if(index >= 0) {
+                        double entry = index + BeltLane.ITEM_LENGTH * 0.5D;
+                        for(int l = 0; l < next.getLaneCount(); l++) {
+                            if(next.getLane(l).isSlotFree(entry)) return 1;
+                        }
+                    }
+                }
+                return 0;
+            }
+
+            if(te instanceof IConveyorInput) {
+                return ((IConveyorInput) te).canAcceptAny() ? 1 : 0;
+            }
+
+            IItemHandler handler = getHandler(te, side.getOpposite());
+            if(handler != null) {
+                for(int i = 0; i < handler.getSlots(); i++) {
+                    ItemStack slot = handler.getStackInSlot(i);
+                    if(slot.isEmpty() || slot.getCount() < slot.getMaxStackSize()) return 1;
+                }
+                return 0;
+            }
+        }
+        return -1;
+    }
+
+    /** null = no side target, true = transferred/consumed, false = side target exists but could not take it. */
+    private Boolean tryTransferToSide(World world, BeltItemData item, int lane, BlockPos terminalPos) {
+        int sideState = getSideTargetState(world, terminalPos);
+        if(sideState < 0) return null;
+        if(sideState == 0) return false;
+
+        IBlockState state = world.getBlockState(terminalPos);
+        EnumFacing facing = state.getValue(BlockConveyor.FACING);
+        for(EnumFacing side : new EnumFacing[]{facing, facing.getOpposite(), facing.rotateY(), facing.rotateYCCW()}) {
+            BlockPos pos = terminalPos.offset(side);
+            Block block = world.getBlockState(pos).getBlock();
+            TileEntity te = world.getTileEntity(pos);
+
+            if(block instanceof BlockConveyor && !(block instanceof BlockConveyorChute)) {
+                if(spawnSideTransition(world, item, lane)) return true;
+                // No valid side trajectory (e.g. the adjacent block is not a
+                // closing block anymore): insert directly instead of spawning a
+                // stray moving entity that could float away.
+                return insertIntoHorizontalBeltDirect(world, pos, item, lane);
+            }
+
+            if(te instanceof IConveyorInput) {
+                // Let the old moving-item trajectory carry the item out of the
+                // closing block instead of teleporting it straight into the target.
+                if(spawnSideTransition(world, item, lane)) return true;
+                IConveyorInput input = (IConveyorInput) te;
+                ItemStack stack = item.getStack();
+                int accepted = input.tryInsertDirect(stack.copy(), lane);
+                if(accepted > 0) {
+                    item.getStack().shrink(accepted);
+                    if(item.getStack().isEmpty()) return true;
+                    dirty = true;
+                }
+                return false;
+            }
+
+            IItemHandler handler = getHandler(te, side.getOpposite());
+            if(handler != null) {
+                ItemStack remaining = item.getStack().copy();
+                for(int i = 0; i < handler.getSlots() && !remaining.isEmpty(); i++) {
+                    remaining = handler.insertItem(i, remaining, false);
+                }
+                int accepted = item.getStack().getCount() - remaining.getCount();
+                if(accepted > 0) {
+                    item.getStack().shrink(accepted);
+                    if(item.getStack().isEmpty()) return true;
+                    dirty = true;
+                }
+                return false;
+            }
+        }
+        return null;
+    }
+
+    private boolean spawnSideTransition(World world, BeltItemData item, int lane) {
+        BlockPos terminalPos = blocks.get(blocks.size() - 1);
+        Block terminalBlock = world.getBlockState(terminalPos).getBlock();
+        if(!(terminalBlock instanceof BlockConveyorChute)) return false;
+
+        Vec3d start = getItemWorldPosition(world, blocks.size() - 1, 1.0D, lane);
+        Vec3d sidePoint = ((BlockConveyorChute) terminalBlock).getSideTransitionPoint(world, terminalPos, start);
+        if(sidePoint == null) return false;
+
+        EntityMovingItem moving = new EntityMovingItem(world);
+        moving.setItemStack(item.getStack().copy());
+        moving.ignoreLiftQueue = true;
+        moving.transitionSource = terminalPos;
+        moving.updateYawSmooth(item.getYaw());
+        moving.prevRotationYaw = moving.rotationYaw;
+        moving.setPosition(start.x, start.y, start.z);
+        world.spawnEntity(moving);
+        return true;
+    }
+
+    private boolean insertIntoHorizontalBeltDirect(World world, BlockPos targetPos, BeltItemData item, int sourceLane) {
+        Block targetBlock = world.getBlockState(targetPos).getBlock();
+        if(!(targetBlock instanceof BlockConveyor) || targetBlock instanceof BlockConveyorChute) return false;
+
+        BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, targetPos);
+        if(next == null) return false;
+
+        int blockIndex = next.getBlockIndex(targetPos);
+        if(blockIndex < 0) return false;
+
+        double entryProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+        int preferredLane = Math.min(sourceLane, next.getLaneCount() - 1);
+        int targetLane = -1;
+        if(next.getLane(preferredLane).isSlotFree(entryProgress)) {
+            targetLane = preferredLane;
+        } else {
+            for(int l = 0; l < next.getLaneCount(); l++) {
+                if(next.getLane(l).isSlotFree(entryProgress)) {
+                    targetLane = l;
+                    break;
+                }
+            }
+        }
+        if(targetLane < 0) return false;
+
+        BeltItemData transferred = new BeltItemData(item.getStack(), targetLane, entryProgress);
+        transferred.setUniqueId(item.getUniqueId());
+        transferred.setYaw(item.getYaw());
+        if(next.insertItemAt(transferred, entryProgress)) {
+            next.markDirty();
+            return true;
+        }
+        return false;
+    }
+
+    private static IItemHandler getHandler(TileEntity te, EnumFacing access) {
+        if(te == null) return null;
+        if(te.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, access)) {
+            return te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, access);
+        }
+        return te.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+                ? te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null) : null;
+    }
+
+    private void checkExitStateVertical(World world, BlockPos nextPos, Block nextBlock, TileEntity nextTe) {
+        int sideState = getSideTargetState(world, blocks.get(blocks.size() - 1));
+        if(sideState >= 0) {
+            for(int l = 0; l < laneCount; l++) exitBlocked[l] = sideState == 0;
+            return;
+        }
+
+        if(nextBlock instanceof BlockConveyorChute) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            for(int l = 0; l < laneCount; l++) {
+                int targetLane = next == null ? 0 : Math.min(l, next.getLaneCount() - 1);
+                exitBlocked[l] = next == null || !next.isEntrySlotFree(targetLane);
+            }
+            return;
+        }
+
+        if(nextBlock instanceof BlockConveyor) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            if(next != null) {
+                int blockIndex = next.getBlockIndex(nextPos);
+                if(blockIndex >= 0) {
+                    double entryProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+                    for(int l = 0; l < laneCount; l++) {
+                        int targetLane = Math.min(l, next.getLaneCount() - 1);
+                        exitBlocked[l] = !next.getLane(targetLane).isSlotFree(entryProgress);
+                    }
+                    return;
+                }
+            }
+            for(int l = 0; l < laneCount; l++) exitBlocked[l] = true;
+            return;
+        }
+
+        if(nextTe instanceof IConveyorInput) {
+            boolean canAccept = ((IConveyorInput) nextTe).canAcceptAny();
+            for(int l = 0; l < laneCount; l++) exitBlocked[l] = !canAccept;
+            return;
+        }
+
+        IItemHandler handler = getTargetHandler(world, nextPos, nextTe);
+        if(handler != null) {
+            boolean hasSpace = false;
+            for(int i = 0; i < handler.getSlots(); i++) {
+                ItemStack slot = handler.getStackInSlot(i);
+                if(slot.isEmpty() || slot.getCount() < slot.getMaxStackSize()) {
+                    hasSpace = true;
+                    break;
+                }
+            }
+            for(int l = 0; l < laneCount; l++) exitBlocked[l] = !hasSpace;
+            return;
+        }
+
+        boolean isSolidBlock = !nextBlock.isAir(world.getBlockState(nextPos), world, nextPos);
+        for(int l = 0; l < laneCount; l++) exitBlocked[l] = isSolidBlock;
+    }
+
+    private static IItemHandler getTargetHandler(World world, BlockPos pos, TileEntity te) {
+        if(te == null) return null;
+        EnumFacing access = EnumFacing.DOWN;
+        if(te.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, access)) {
+            return te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, access);
+        }
+        return te.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+                ? te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null) : null;
+    }
+
+    private boolean tryTransferVertical(World world, BeltItemData item, int lane, BlockPos nextPos, Block nextBlock, TileEntity nextTe) {
+        Boolean sideResult = tryTransferToSide(world, item, lane, blocks.get(blocks.size() - 1));
+        if(sideResult != null) return sideResult;
+
+        if(nextBlock instanceof BlockConveyorChute) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            if(next != null) {
+                int targetLane = Math.min(lane, next.getLaneCount() - 1);
+                BeltItemData transferred = new BeltItemData(item.getStack(), targetLane, next.getEntryProgress());
+                transferred.setUniqueId(item.getUniqueId());
+                transferred.setRouteType(BeltItemData.ROUTE_FORWARD);
+                transferred.setYaw(item.getYaw());
+                if(next.insertItemAtEntry(transferred)) {
+                    next.markDirty();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if(nextBlock instanceof BlockConveyor) {
+            BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, nextPos);
+            if(next != null) {
+                int blockIndex = next.getBlockIndex(nextPos);
+                if(blockIndex >= 0) {
+                    int targetLane = Math.min(lane, next.getLaneCount() - 1);
+                    double entryProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
+                    BeltItemData transferred = new BeltItemData(item.getStack(), targetLane, entryProgress);
+                    transferred.setUniqueId(item.getUniqueId());
+                    transferred.setYaw(item.getYaw());
+                    if(next.insertItemAt(transferred, entryProgress)) {
+                        next.markDirty();
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        if(nextTe instanceof IConveyorInput) {
+            IConveyorInput input = (IConveyorInput) nextTe;
+            ItemStack stack = item.getStack();
+            int accepted = input.tryInsertDirect(stack.copy(), lane);
+            if(accepted > 0) {
+                item.getStack().shrink(accepted);
+                if(item.getStack().isEmpty()) {
+                    return true;
+                }
+                dirty = true;
+                return false;
+            }
+            return false;
+        }
+
+        IItemHandler handler = getTargetHandler(world, nextPos, nextTe);
+        if(handler != null) {
+            ItemStack remaining = item.getStack().copy();
+            for(int i = 0; i < handler.getSlots() && !remaining.isEmpty(); i++) {
+                remaining = handler.insertItem(i, remaining, false);
+            }
+            int accepted = item.getStack().getCount() - remaining.getCount();
+            if(accepted > 0) {
+                item.getStack().shrink(accepted);
+                if(item.getStack().isEmpty()) return true;
                 dirty = true;
                 return false;
             }
@@ -365,12 +802,7 @@ public class BeltSegment {
     }
 
     private void ejectItem(World world, BeltItemData item, int lane) {
-        BlockPos lastBlock = blocks.get(blocks.size() - 1);
-        Block block = world.getBlockState(lastBlock).getBlock();
-        if (!(block instanceof BlockConveyor)) return;
-
-        BlockConveyor conveyor = (BlockConveyor) block;
-        Vec3d ejectPos = conveyor.getLanePoint(lastBlock, direction, lane, 1.0D);
+        Vec3d ejectPos = getItemWorldPosition(world, blocks.size() - 1, 1.0D, lane);
 
         EntityItem entityItem = new EntityItem(world,
                 ejectPos.x + direction.getXOffset() * 0.25D,
@@ -379,7 +811,7 @@ public class BeltSegment {
                 item.getStack().copy());
         double ejectSpeed = speed * 2.0D;
         entityItem.motionX = direction.getXOffset() * ejectSpeed;
-        entityItem.motionY = 0.1D;
+        entityItem.motionY = vertical ? direction.getYOffset() * ejectSpeed + 0.05D : 0.1D;
         entityItem.motionZ = direction.getZOffset() * ejectSpeed;
         entityItem.velocityChanged = true;
         world.spawnEntity(entityItem);
@@ -405,13 +837,7 @@ public class BeltSegment {
 
             for (BeltItemData item : toDrop) {
                 double localProgress = item.getProgress() - blockIndex;
-                Block block = world.getBlockState(pos).getBlock();
-                Vec3d dropPos;
-                if (block instanceof BlockConveyor) {
-                    dropPos = ((BlockConveyor) block).getLanePoint(pos, direction, l, localProgress);
-                } else {
-                    dropPos = new Vec3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-                }
+                Vec3d dropPos = getItemWorldPosition(world, blockIndex, localProgress, l);
 
                 EntityItem entityItem = new EntityItem(world, dropPos.x, dropPos.y, dropPos.z, item.getStack().copy());
                 world.spawnEntity(entityItem);
@@ -459,6 +885,7 @@ public class BeltSegment {
         if (!lanes[lane].isSlotFree(progress)) return false;
 
         BeltItemData item = new BeltItemData(stack, lane, progress);
+        item.setYaw(getSegmentYaw());
         boolean inserted = lanes[lane].addSorted(item);
         if (inserted) dirty = true;
         return inserted;
@@ -484,14 +911,8 @@ public class BeltSegment {
                 if (blockIndex < 0) blockIndex = 0;
                 BlockPos blockPos = blocks.get(blockIndex);
 
-                Block block = world.getBlockState(blockPos).getBlock();
-                Vec3d dropPos;
-                if (block instanceof BlockConveyor) {
-                    double localProgress = item.getProgress() - blockIndex;
-                    dropPos = ((BlockConveyor) block).getLanePoint(blockPos, direction, l, localProgress);
-                } else {
-                    dropPos = new Vec3d(blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5);
-                }
+                double localProgress = item.getProgress() - blockIndex;
+                Vec3d dropPos = getItemWorldPosition(world, blockIndex, localProgress, l);
 
                 EntityItem entityItem = new EntityItem(world, dropPos.x, dropPos.y, dropPos.z, item.getStack().copy());
                 world.spawnEntity(entityItem);

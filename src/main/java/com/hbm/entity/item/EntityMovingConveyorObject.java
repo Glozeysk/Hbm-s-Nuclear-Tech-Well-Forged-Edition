@@ -72,7 +72,7 @@ public abstract class EntityMovingConveyorObject extends Entity {
         }
 
         ticksExisted++;
-        if (this.ticksExisted <= 5) return;
+        if (this.ticksExisted <= getSpawnWaitTicks()) return;
 
         int blockX = (int) Math.floor(posX);
         int blockY = (int) Math.floor(posY);
@@ -140,6 +140,10 @@ public abstract class EntityMovingConveyorObject extends Entity {
         if (dx == 0 && dy == 0 && dz == 1) return EnumFacing.NORTH;
         if (dx == 0 && dy == 0 && dz == -1) return EnumFacing.SOUTH;
         return EnumFacing.NORTH;
+    }
+
+    protected int getSpawnWaitTicks() {
+        return 5;
     }
 
     public abstract void enterBlock(IEnterableBlock enterable, BlockPos pos, EnumFacing dir);

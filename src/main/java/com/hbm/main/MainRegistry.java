@@ -926,7 +926,6 @@ public class MainRegistry {
 		reg(TileEntityCraneRouter.class, "crane_router");
 		reg(TileEntityCraneGrabber.class, "tileentity_cranegrabber");
 		reg(TileEntityConveyor.class, "tile_conveyor");
-		reg(TileEntityConveyorVertical.class, "tile_conveyor_vertical");
 
 		int i = 0;
 		EntityRegistry.registerModEntity(new ResourceLocation(RefStrings.MODID, "entity_nuke_mk5"), EntityNukeExplosionMK5.class, "entity_nuke_mk5", i++, MainRegistry.instance, 1000, 1, true);

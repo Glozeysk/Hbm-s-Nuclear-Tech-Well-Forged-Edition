@@ -1,9 +1,11 @@
 package com.hbm.blocks.network.conveyor.block;
 
 import api.hbm.block.IConveyorBelt;
+import api.hbm.block.IConveyorInput;
 import api.hbm.block.IConveyorVectorProvider;
 import api.hbm.block.IEnterableBlock;
-import com.hbm.entity.item.EntityMovingItem;
+import com.hbm.blocks.network.conveyor.BeltSegment;
+import com.hbm.blocks.network.conveyor.BeltSegmentManager;
 import com.hbm.tileentity.network.TileEntityConveyor;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -50,13 +52,15 @@ public class BlockConveyorChute extends BlockConveyor {
         if (world.isRemote) return;
 
         if (entity instanceof EntityItem && entity.ticksExisted > 10 && !entity.isDead) {
-            EntityMovingItem item = new EntityMovingItem(world);
-            item.setItemStack(((EntityItem) entity).getItem());
-            Vec3d entityPos = new Vec3d(entity.posX, entity.posY, entity.posZ);
-            Vec3d snap = this.getClosestSnappingPosition(world, pos, entityPos);
-            item.setPositionAndRotation(snap.x, snap.y, snap.z, 0, 0);
-            world.spawnEntity(item);
-            entity.setDead();
+            BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
+            if(segment != null) {
+                ItemStack stack = ((EntityItem) entity).getItem().copy();
+                int lane = 0;
+                if(segment.insertStackAtEntry(stack, lane)) {
+                    segment.markDirty();
+                    entity.setDead();
+                }
+            }
             return;
         }
 
@@ -71,9 +75,47 @@ public class BlockConveyorChute extends BlockConveyor {
         }
     }
 
+    /** Point where the closing block hands items to the adjacent horizontal conveyor. */
+    public Vec3d getSideTransitionPoint(World world, BlockPos pos, Vec3d itemPos) {
+        boolean isLift = this instanceof BlockConveyorLift;
+        if(isLift) {
+            if(world.getBlockState(pos.up()).getBlock() instanceof BlockConveyorLift) return null;
+        } else {
+            Block below = world.getBlockState(pos.down()).getBlock();
+            if(below instanceof BlockConveyorChute && !(below instanceof BlockConveyorLift)) return null;
+        }
+
+        EnumFacing facing = world.getBlockState(pos).getValue(FACING);
+        for(EnumFacing side : new EnumFacing[]{facing, facing.getOpposite(), facing.rotateY(), facing.rotateYCCW()}) {
+            BlockPos targetPos = pos.offset(side);
+            Block targetBlock = world.getBlockState(targetPos).getBlock();
+
+            if(targetBlock instanceof BlockConveyor && !(targetBlock instanceof BlockConveyorChute)) {
+                BlockConveyor conveyor = (BlockConveyor) targetBlock;
+                return conveyor.getClosestSnappingPosition(world, targetPos,
+                        new Vec3d(targetPos.getX() + 0.5D, targetPos.getY() + 0.25D, targetPos.getZ() + 0.5D));
+            }
+
+            if(world.getTileEntity(targetPos) instanceof IConveyorInput) {
+                return new Vec3d(targetPos.getX() + 0.5D, targetPos.getY() + 0.25D, targetPos.getZ() + 0.5D);
+            }
+        }
+        return null;
+    }
+
     @Override
     public Vec3d getTravelLocation(World world, int x, int y, int z, Vec3d itemPos, double speed) {
         BlockPos pos = new BlockPos(x, y, z);
+
+        Vec3d side = getSideTransitionPoint(world, pos, itemPos);
+        if(side != null) {
+            Vec3d motion = side.subtract(itemPos);
+            double len = motion.length();
+            if(len > 1.0E-4D) {
+                return itemPos.add(motion.scale(speed * 5.0D / len));
+            }
+            return side;
+        }
 
         if (shouldGoVertical(world, pos, itemPos)) {
             double targetY = itemPos.y + speed * 4.0D;
@@ -81,6 +123,13 @@ public class BlockConveyorChute extends BlockConveyor {
         }
 
         return super.getTravelLocation(world, x, y, z, itemPos, speed);
+    }
+
+    @Override
+    public Vec3d getClosestSnappingPosition(World world, BlockPos pos, Vec3d itemPos) {
+        Vec3d side = getSideTransitionPoint(world, pos, itemPos);
+        if(side != null) return side;
+        return super.getClosestSnappingPosition(world, pos, itemPos);
     }
 
     public EnumFacing getTravelDirection(World world, BlockPos pos, Vec3d itemPos) {
@@ -94,6 +143,9 @@ public class BlockConveyorChute extends BlockConveyor {
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         EnumFacing facing = placer.getHorizontalFacing().getOpposite();
         worldIn.setBlockState(pos, state.withProperty(FACING, facing).withProperty(TYPE, getUpdatedType(worldIn, pos, facing)));
+        if (!worldIn.isRemote) {
+            BeltSegmentManager.onBlockPlaced(worldIn, pos);
+        }
     }
 
     @Override
