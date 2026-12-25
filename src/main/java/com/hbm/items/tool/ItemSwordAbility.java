@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import com.hbm.blocks.ModBlocks;
 import com.hbm.handler.WeaponAbility;
 import com.hbm.items.ModItems;
 import com.hbm.lib.HBMSoundHandler;
@@ -116,6 +117,8 @@ public class ItemSwordAbility extends ItemSword implements IItemAbility {
 		ItemStack stack = player.getHeldItem(hand);
 
 		IBlockState block = world.getBlockState(pos);
+		if(block.getBlock() == ModBlocks.stone_keyhole || block.getBlock() == ModBlocks.stone_keyhole_meta)
+			return;
 
 		if(!canHarvestBlock(block, stack))
 			return;

@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import com.hbm.config.BombConfig;
 import com.hbm.config.CompatibilityConfig;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.BlockRedBrick;
 import com.hbm.blocks.generic.RedBarrel;
 import com.hbm.entity.effect.EntityNukeTorex;
 import com.hbm.entity.effect.EntityCloudFleijaRainbow;
@@ -520,6 +521,9 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		
 		IBlockState blockstate = world.getBlockState(pos);
 		Block block = blockstate.getBlock();
+		if (!world.isRemote && hit.typeOfHit == Type.BLOCK && hit.sideHit != null && block == ModBlocks.brick_red && blockstate.getValue(BlockRedBrick.SECRET)) {
+			BlockRedBrick.buildShaft(world, pos, hit.sideHit.getOpposite());
+		}
 		
 		doHitVFX(pos, hit);
 

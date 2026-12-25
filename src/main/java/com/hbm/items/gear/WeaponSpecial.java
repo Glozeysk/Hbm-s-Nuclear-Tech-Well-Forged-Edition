@@ -5,6 +5,7 @@ import java.util.Random;
 import java.util.UUID;
 
 import com.google.common.collect.Multimap;
+import com.hbm.blocks.ModBlocks;
 import com.hbm.config.BombConfig;
 import com.hbm.entity.effect.EntityNukeTorex;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
@@ -16,6 +17,7 @@ import com.hbm.main.AdvancementManager;
 import com.hbm.main.MainRegistry;
 import com.hbm.potion.HbmPotion;
 
+import net.minecraft.block.Block;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -208,13 +210,16 @@ public class WeaponSpecial extends ItemSword {
         	world.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, HBMSoundHandler.kaping, SoundCategory.PLAYERS, 3.0F, 1.0F);
 
         	if(!world.isRemote) {
-				if(world.getBlockState(pos).getBlock() != Blocks.AIR && world.getBlockState(pos).getBlock().getExplosionResistance(null) < 6000) {
+				Block b0 = world.getBlockState(pos).getBlock();
+				if(b0 != Blocks.AIR && b0 != ModBlocks.stone_keyhole && b0 != ModBlocks.stone_keyhole_meta && b0.getExplosionResistance(null) < 6000) {
 					world.destroyBlock(pos, false);
 				}
-				if(world.getBlockState(pos.up()).getBlock() != Blocks.AIR && world.getBlockState(pos.up()).getBlock().getExplosionResistance(null) < 6000) {
+				Block bUp = world.getBlockState(pos.up()).getBlock();
+				if(bUp != Blocks.AIR && bUp != ModBlocks.stone_keyhole && bUp != ModBlocks.stone_keyhole_meta && bUp.getExplosionResistance(null) < 6000) {
 					world.destroyBlock(pos.up(), false);
 				}
-				if(world.getBlockState(pos.down()).getBlock() != Blocks.AIR && world.getBlockState(pos.down()).getBlock().getExplosionResistance(null) < 6000) {
+				Block bDown = world.getBlockState(pos.down()).getBlock();
+				if(bDown != Blocks.AIR && bDown != ModBlocks.stone_keyhole && bDown != ModBlocks.stone_keyhole_meta && bDown.getExplosionResistance(null) < 6000) {
 					world.destroyBlock(pos.down(), false);
 				}
         	}

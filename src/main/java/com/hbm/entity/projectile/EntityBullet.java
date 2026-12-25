@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.hbm.config.CompatibilityConfig;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.BlockRedBrick;
 import com.hbm.blocks.generic.EntityGrenadeTau;
 import com.hbm.blocks.generic.RedBarrel;
 import com.hbm.entity.mob.EntityNuclearCreeper;
@@ -555,6 +556,9 @@ public class EntityBullet extends Entity implements IProjectile {
 					BlockPos pos = new BlockPos(this.field_145791_d, this.field_145792_e, this.field_145789_f);
 					test_blockstate = this.world.getBlockState(pos);
 					this.field_145790_g = test_blockstate.getBlock();
+					if (!this.world.isRemote && movingobjectposition.sideHit != null && this.field_145790_g == ModBlocks.brick_red && test_blockstate.getValue(BlockRedBrick.SECRET)) {
+						BlockRedBrick.buildShaft(this.world, pos, movingobjectposition.sideHit.getOpposite());
+					}
 					this.inData = field_145790_g.getMetaFromState(test_blockstate);
 					this.motionX = ((float) (movingobjectposition.hitVec.x - this.posX));
 					this.motionY = ((float) (movingobjectposition.hitVec.y - this.posY));
