@@ -75,7 +75,7 @@ public final class BeltSegmentManager {
         if (existing != null) return existing;
 
         boolean upward = block instanceof BlockConveyorLift;
-        List<BlockPos> column = buildVerticalChain(world, pos, upward);
+        List<BlockPos> column = buildVerticalChain(world, pos, upward, block);
         if (column.isEmpty()) return null;
 
         EnumFacing direction = upward ? EnumFacing.UP : EnumFacing.DOWN;
@@ -86,22 +86,22 @@ public final class BeltSegmentManager {
         return segment;
     }
 
-    private static List<BlockPos> buildVerticalChain(World world, BlockPos pos, boolean upward) {
+    private static List<BlockPos> buildVerticalChain(World world, BlockPos pos, boolean upward, BlockConveyorChute type) {
         List<BlockPos> column = new ArrayList<>();
 
         if (upward) {
             BlockPos bottom = pos;
-            while (isFlowBlockAt(world, bottom.down(), true)) bottom = bottom.down();
+            while (isFlowBlockAt(world, bottom.down(), true, type)) bottom = bottom.down();
             BlockPos check = bottom;
-            while (isFlowBlockAt(world, check, true)) {
+            while (isFlowBlockAt(world, check, true, type)) {
                 column.add(check);
                 check = check.up();
             }
         } else {
             BlockPos top = pos;
-            while (isFlowBlockAt(world, top.up(), false)) top = top.up();
+            while (isFlowBlockAt(world, top.up(), false, type)) top = top.up();
             BlockPos check = top;
-            while (isFlowBlockAt(world, check, false)) {
+            while (isFlowBlockAt(world, check, false, type)) {
                 column.add(check);
                 check = check.down();
             }
@@ -110,11 +110,17 @@ public final class BeltSegmentManager {
         return column;
     }
 
-    private static boolean isFlowBlockAt(World world, BlockPos pos, boolean upward) {
+    private static boolean isFlowBlockAt(World world, BlockPos pos, boolean upward, BlockConveyorChute type) {
         if (world == null || !world.isBlockLoaded(pos)) return false;
         Block block = world.getBlockState(pos).getBlock();
-        if (upward) return block instanceof BlockConveyorLift;
-        return block instanceof BlockConveyorChute && !(block instanceof BlockConveyorLift);
+        if (!(block instanceof BlockConveyorChute)) return false;
+        boolean sameDirection = upward
+                ? block instanceof BlockConveyorLift
+                : !(block instanceof BlockConveyorLift);
+        if (!sameDirection) return false;
+        BlockConveyor conveyor = (BlockConveyor) block;
+        return conveyor.getConveyorSpeed() == type.getConveyorSpeed()
+                && conveyor.getLaneCount() == type.getLaneCount();
     }
 
     private static List<BlockPos> buildChain(World world, BlockPos origin, EnumFacing facing, BlockConveyor conveyorType) {
@@ -196,7 +202,7 @@ public final class BeltSegmentManager {
         if (!(block instanceof BlockConveyorChute)) return;
 
         boolean upward = block instanceof BlockConveyorLift;
-        List<BlockPos> column = buildVerticalChain(world, pos, upward);
+        List<BlockPos> column = buildVerticalChain(world, pos, upward, (BlockConveyorChute) block);
         if (column.isEmpty()) return;
 
         Set<BeltSegment> affected = new HashSet<>();

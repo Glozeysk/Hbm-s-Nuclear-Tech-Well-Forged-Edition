@@ -297,6 +297,21 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		entity.velocityChanged = true;
 	}
 
+	private static Vec3d getItemProbe(BlockPos pos, IConveyorItem entity) {
+		if(entity instanceof Entity) {
+			Entity e = (Entity) entity;
+			return new Vec3d(e.posX, pos.getY() + 0.25D, e.posZ);
+		}
+		return new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.25D, pos.getZ() + 0.5D);
+	}
+
+	private double getItemEnterProgress(World world, BlockPos pos, BeltSegment segment, Vec3d probe) {
+		int blockIndex = segment.getBlockIndex(pos);
+		double local = getLaneProgress(pos, getLaneFacing(world, pos), probe);
+		local = MathHelper.clamp(local, BeltLane.ITEM_LENGTH * 0.5D, 1.0D - BeltLane.ITEM_LENGTH * 0.5D);
+		return blockIndex + local;
+	}
+
 	@Override
 	public boolean canItemEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorItem entity) {
 		BlockPos pos = new BlockPos(x, y, z);
@@ -306,10 +321,14 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		int blockIndex = segment.getBlockIndex(pos);
 		if(blockIndex < 0) return false;
 
-		int lane = getClosestLaneIndex(world, pos, new Vec3d(x + 0.5D, y + 0.25D, z + 0.5D));
+		Vec3d probe = getItemProbe(pos, entity);
+		int lane = getClosestLaneIndex(world, pos, probe);
 		if(lane < 0 || lane >= segment.getLaneCount()) return false;
 
-		return segment.getLane(lane).isSlotFree(blockIndex + BeltLane.ITEM_LENGTH * 0.5D);
+		if(segment.isVertical()) {
+			return segment.isEntrySlotFree(lane);
+		}
+		return segment.getLane(lane).isSlotFree(getItemEnterProgress(world, pos, segment, probe));
 	}
 
 	@Override
@@ -320,11 +339,18 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		BlockPos pos = new BlockPos(x, y, z);
 		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
 		int blockIndex = segment == null ? -1 : segment.getBlockIndex(pos);
-		int lane = getClosestLaneIndex(world, pos, new Vec3d(x + 0.5D, y + 0.25D, z + 0.5D));
+		Vec3d probe = getItemProbe(pos, entity);
+		int lane = getClosestLaneIndex(world, pos, probe);
 
 		if(segment != null && blockIndex >= 0 && lane >= 0 && lane < segment.getLaneCount()) {
-			double slotProgress = blockIndex + BeltLane.ITEM_LENGTH * 0.5D;
-			if(segment.insertStack(stack, lane, slotProgress)) {
+			boolean inserted;
+			if(segment.isVertical()) {
+				inserted = segment.insertStackAtEntry(stack, lane);
+			} else {
+				double slotProgress = getItemEnterProgress(world, pos, segment, probe);
+				inserted = segment.insertStack(stack, lane, slotProgress);
+			}
+			if(inserted) {
 				segment.markDirty();
 				return;
 			}

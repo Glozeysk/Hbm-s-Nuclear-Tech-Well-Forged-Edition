@@ -14,9 +14,13 @@ public class BlockConveyorLift extends BlockConveyorChute {
         super(materialIn, s);
     }
 
+    protected BlockConveyorLift(Material materialIn, String s, double[] laneOffsets) {
+        super(materialIn, s, laneOffsets);
+    }
+
     @Override
     public int getUpdatedType(World world, BlockPos pos, EnumFacing side) {
-        boolean hasChuteBelow = world.getBlockState(pos.down()).getBlock() instanceof BlockConveyorChute;
+        boolean hasChuteBelow = isSameVerticalColumnBlock(world.getBlockState(pos.down()).getBlock());
         boolean hasInputBelt = false;
         Block inputBlock = world.getBlockState(pos.offset(side.getOpposite(), 1)).getBlock();
         if (inputBlock instanceof IConveyorBelt || inputBlock instanceof IEnterableBlock) {

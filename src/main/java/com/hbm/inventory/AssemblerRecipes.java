@@ -1070,6 +1070,12 @@ public class AssemblerRecipes {
 		makeRecipe(new ComparableStack(ModBlocks.conveyor_express, 8), new AStack[]{new ComparableStack(ModBlocks.conveyor, 8)}, new FluidStack[]{new FluidStack(ModForgeFluids.lubricant, 1000)}, 80);
 		makeRecipe(new ComparableStack(ModBlocks.conveyor_double, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor, 8), new OreDictStack(IRON.plate(), 4)}, 80);
 		makeRecipe(new ComparableStack(ModBlocks.conveyor_double_express, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_express, 8), new OreDictStack(STEEL.plate(), 4)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_chute_express, 8), new AStack[]{new ComparableStack(ModBlocks.conveyor_chute, 8)}, new FluidStack[]{new FluidStack(ModForgeFluids.lubricant, 1000)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_lift_express, 8), new AStack[]{new ComparableStack(ModBlocks.conveyor_lift, 8)}, new FluidStack[]{new FluidStack(ModForgeFluids.lubricant, 1000)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_chute_double, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_chute, 8), new OreDictStack(IRON.plate(), 4)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_lift_double, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_lift, 8), new OreDictStack(IRON.plate(), 4)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_chute_double_express, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_chute_express, 8), new OreDictStack(STEEL.plate(), 4)}, 80);
+		makeRecipe(new ComparableStack(ModBlocks.conveyor_lift_double_express, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_lift_express, 8), new OreDictStack(STEEL.plate(), 4)}, 80);
 
 
 		/// HIDDEN ///

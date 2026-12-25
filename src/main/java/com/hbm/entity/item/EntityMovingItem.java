@@ -167,11 +167,18 @@ public class EntityMovingItem extends EntityMovingConveyorObject implements ICon
 	private boolean insertIntoChuteEntry(BlockPos p) {
 		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, p);
 		if (segment == null) return false;
-		if (!segment.isEntrySlotFree(0)) {
+
+		int lane = 0;
+		net.minecraft.block.Block block = world.getBlockState(p).getBlock();
+		if (block instanceof BlockConveyor) {
+			lane = ((BlockConveyor) block).getClosestLaneIndex(world, p, new Vec3d(posX, posY, posZ));
+		}
+		if (lane < 0 || lane >= segment.getLaneCount()) lane = 0;
+		if (!segment.isEntrySlotFree(lane)) {
 			return true; // Wait instead of letting the legacy entity climb vertically.
 		}
 
-		BeltItemData item = new BeltItemData(getItemStack(), 0, segment.getEntryProgress());
+		BeltItemData item = new BeltItemData(getItemStack(), lane, segment.getEntryProgress());
 		item.setYaw(wrapDegrees(this.rotationYaw));
 		if (segment.insertItemAtEntry(item)) {
 			segment.markDirty();

@@ -31,7 +31,11 @@ public class BlockConveyorChute extends BlockConveyor {
     public static final PropertyInteger TYPE = PropertyInteger.create("type", 0, 2);
 
     public BlockConveyorChute(Material materialIn, String s) {
-        super(materialIn, s, () -> new double[]{0.0D}, IConveyorVectorProvider.linear(), BlockConveyor::selectNearestLane);
+        this(materialIn, s, new double[]{0.0D});
+    }
+
+    protected BlockConveyorChute(Material materialIn, String s, double[] laneOffsets) {
+        super(materialIn, s, () -> laneOffsets, IConveyorVectorProvider.linear(), BlockConveyor::selectNearestLane);
     }
 
     @Override
@@ -55,7 +59,8 @@ public class BlockConveyorChute extends BlockConveyor {
             BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
             if(segment != null) {
                 ItemStack stack = ((EntityItem) entity).getItem().copy();
-                int lane = 0;
+                int lane = getClosestLaneIndex(world, pos, new Vec3d(entity.posX, entity.posY, entity.posZ));
+                if(lane < 0 || lane >= segment.getLaneCount()) lane = 0;
                 if(segment.insertStackAtEntry(stack, lane)) {
                     segment.markDirty();
                     entity.setDead();
@@ -92,8 +97,8 @@ public class BlockConveyorChute extends BlockConveyor {
 
             if(targetBlock instanceof BlockConveyor && !(targetBlock instanceof BlockConveyorChute)) {
                 BlockConveyor conveyor = (BlockConveyor) targetBlock;
-                return conveyor.getClosestSnappingPosition(world, targetPos,
-                        new Vec3d(targetPos.getX() + 0.5D, targetPos.getY() + 0.25D, targetPos.getZ() + 0.5D));
+                Vec3d probe = new Vec3d(itemPos.x, targetPos.getY() + 0.25D, itemPos.z);
+                return conveyor.getClosestSnappingPosition(world, targetPos, probe);
             }
 
             if(world.getTileEntity(targetPos) instanceof IConveyorInput) {
@@ -157,8 +162,14 @@ public class BlockConveyorChute extends BlockConveyor {
         return getUpdatedType(world, pos, world.getBlockState(pos).getValue(FACING));
     }
 
+    protected boolean isSameVerticalColumnBlock(Block block) {
+        return block instanceof BlockConveyorChute
+                && ((BlockConveyor) block).getConveyorSpeed() == getConveyorSpeed()
+                && ((BlockConveyor) block).getLaneCount() == getLaneCount();
+    }
+
     public int getUpdatedType(World world, BlockPos pos, EnumFacing side) {
-        boolean hasChuteBelow = world.getBlockState(pos.down()).getBlock() instanceof BlockConveyorChute;
+        boolean hasChuteBelow = isSameVerticalColumnBlock(world.getBlockState(pos.down()).getBlock());
         boolean hasInputBelt = false;
         Block inputBlock = world.getBlockState(pos.offset(side, 1)).getBlock();
         if (inputBlock instanceof IConveyorBelt || inputBlock instanceof IEnterableBlock) {

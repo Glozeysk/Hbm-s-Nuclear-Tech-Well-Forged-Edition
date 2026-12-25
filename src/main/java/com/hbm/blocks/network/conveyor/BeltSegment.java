@@ -170,6 +170,12 @@ public class BeltSegment {
                 // 0.125, 0.375, 0.625, 0.875, interpolated continuously.
                 y = upward ? pos.getY() + localProgress : pos.getY() + 1.0D - localProgress;
             }
+            Block block = world.getBlockState(pos).getBlock();
+            if(block instanceof BlockConveyor) {
+                BlockConveyor conveyor = (BlockConveyor) block;
+                Vec3d base = conveyor.getLanePoint(pos, conveyor.getLaneFacing(world, pos), lane, 0.5D);
+                return new Vec3d(base.x, y, base.z);
+            }
             return new Vec3d(pos.getX() + 0.5D, y, pos.getZ() + 0.5D);
         }
 
@@ -404,7 +410,7 @@ public class BeltSegment {
 
 
     /** -1 = no side target, 0 = target exists but full, 1 = target can accept. */
-    private int getSideTargetState(World world, BlockPos terminalPos) {
+    private int getSideTargetState(World world, BlockPos terminalPos, int sourceLane) {
         IBlockState state = world.getBlockState(terminalPos);
         if(!(state.getBlock() instanceof BlockConveyorChute)) return -1;
 
@@ -420,9 +426,8 @@ public class BeltSegment {
                     int index = next.getBlockIndex(pos);
                     if(index >= 0) {
                         double entry = index + BeltLane.ITEM_LENGTH * 0.5D;
-                        for(int l = 0; l < next.getLaneCount(); l++) {
-                            if(next.getLane(l).isSlotFree(entry)) return 1;
-                        }
+                        int targetLane = Math.min(Math.max(0, sourceLane), next.getLaneCount() - 1);
+                        return next.getLane(targetLane).isSlotFree(entry) ? 1 : 0;
                     }
                 }
                 return 0;
@@ -446,7 +451,7 @@ public class BeltSegment {
 
     /** null = no side target, true = transferred/consumed, false = side target exists but could not take it. */
     private Boolean tryTransferToSide(World world, BeltItemData item, int lane, BlockPos terminalPos) {
-        int sideState = getSideTargetState(world, terminalPos);
+        int sideState = getSideTargetState(world, terminalPos, lane);
         if(sideState < 0) return null;
         if(sideState == 0) return false;
 
@@ -563,9 +568,12 @@ public class BeltSegment {
     }
 
     private void checkExitStateVertical(World world, BlockPos nextPos, Block nextBlock, TileEntity nextTe) {
-        int sideState = getSideTargetState(world, blocks.get(blocks.size() - 1));
+        BlockPos terminalPos = blocks.get(blocks.size() - 1);
+        int sideState = getSideTargetState(world, terminalPos, 0);
         if(sideState >= 0) {
-            for(int l = 0; l < laneCount; l++) exitBlocked[l] = sideState == 0;
+            for(int l = 0; l < laneCount; l++) {
+                exitBlocked[l] = getSideTargetState(world, terminalPos, l) == 0;
+            }
             return;
         }
 

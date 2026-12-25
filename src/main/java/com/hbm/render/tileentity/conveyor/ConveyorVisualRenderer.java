@@ -119,7 +119,10 @@ public class ConveyorVisualRenderer {
                                 ? blockPos.getY() + localProgress
                                 : blockPos.getY() + 1.0D - localProgress;
                     }
-                    wp = new Vec3d(blockPos.getX() + 0.5D, itemY, blockPos.getZ() + 0.5D);
+                    BlockConveyor conveyor = (BlockConveyor) block;
+                    double interpLateral = item.getInterpolatedLateral(pt);
+                    Vec3d base = conveyor.getWorldPosition(blockPos, conveyor.getLaneFacing(world, blockPos), interpLateral, 0.5D);
+                    wp = new Vec3d(base.x, itemY, base.z);
                     targetYaw = item.yawInitialized ? item.targetYaw : 0.0F;
                 } else {
                     if (!(block instanceof BlockConveyor) || block instanceof BlockConveyorChute) continue;
