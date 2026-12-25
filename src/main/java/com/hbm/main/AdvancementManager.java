@@ -42,6 +42,7 @@ public class AdvancementManager {
 	public static Advancement digammaKauaiMoho;
 	// public static Advancement digammaUpOnTop;
 	public static Advancement achSomeWounds;
+	public static Advancement achRedRoom;
 	public static Advancement progress_dfc;
 	public static Advancement progress_rbmk_boom;
 	
@@ -82,6 +83,7 @@ public class AdvancementManager {
 		digammaKauaiMoho = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "digammakauaimoho"));
 		// digammaUpOnTop = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "digammaupontop"));
 		achSomeWounds = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "achsomewounds"));
+		achRedRoom = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "achredroom"));
 		progress_dfc = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "progress_dfc"));
 		progress_rbmk_boom = adv.getAdvancement(new ResourceLocation(RefStrings.MODID, "progress_rbmk_boom"));
 		

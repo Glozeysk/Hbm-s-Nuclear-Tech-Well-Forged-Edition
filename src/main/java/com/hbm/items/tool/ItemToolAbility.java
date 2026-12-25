@@ -414,6 +414,7 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		if (world.isRemote || !canOperate(stack)) return false;
 
 		IBlockState state = world.getBlockState(pos);
+		if (state.getBlock() == ModBlocks.stone_keyhole || state.getBlock() == ModBlocks.stone_keyhole_meta) return false;
 		if (isForbiddenBlock(state.getBlock())) return false;
 
 		Configuration config = getConfiguration(stack);
@@ -531,6 +532,7 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		Block block = state.getBlock();
 
 		if (isForbiddenBlock(block)) return;
+		if (block == ModBlocks.stone_keyhole || block == ModBlocks.stone_keyhole_meta) return;
 
 		if (block.isReplaceable(world, pos) && block.getItemDropped(state, world.rand, 0) == null) return;
 		if (block.isReplaceable(world, pos) && block.getItemDropped(state, world.rand, 0) == net.minecraft.init.Items.AIR) return;

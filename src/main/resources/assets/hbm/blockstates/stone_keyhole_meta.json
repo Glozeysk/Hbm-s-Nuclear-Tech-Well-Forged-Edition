@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "facing=down":  { "model": "hbm:stone_keyhole_meta_top", "x": 180 },
+        "facing=up":    { "model": "hbm:stone_keyhole_meta_top" },
+        "facing=north": { "model": "hbm:stone_keyhole_meta" },
+        "facing=south": { "model": "hbm:stone_keyhole_meta", "y": 180 },
+        "facing=west":  { "model": "hbm:stone_keyhole_meta", "y": 270 },
+        "facing=east":  { "model": "hbm:stone_keyhole_meta", "y": 90 }
+    }
+}

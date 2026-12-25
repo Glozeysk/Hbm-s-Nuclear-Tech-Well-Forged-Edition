@@ -25,6 +25,7 @@ import com.hbm.blocks.generic.EntityGrenadeTau;
 import com.hbm.blocks.network.energy.CableDiode.TileEntityDiode;
 import com.hbm.blocks.network.energy.BlockCableGauge.TileEntityCableGauge;
 import com.hbm.blocks.generic.BlockBedrockOreTE.TileEntityBedrockOre;
+import com.hbm.blocks.generic.BlockPedestal.TileEntityPedestal;
 import com.hbm.capability.HbmCapability;
 import com.hbm.capability.HbmLivingCapability;
 import com.hbm.command.CommandHbm;
@@ -924,6 +925,7 @@ public class MainRegistry {
 		reg(TileEntityCraneGrabber.class, "tileentity_cranegrabber");
 		reg(TileEntityConveyor.class, "tile_conveyor");
 		reg(TileEntityConveyorVertical.class, "tile_conveyor_vertical");
+		reg(TileEntityPedestal.class, "tileentity_pedestal");
 
 		int i = 0;
 		EntityRegistry.registerModEntity(new ResourceLocation(RefStrings.MODID, "entity_nuke_mk5"), EntityNukeExplosionMK5.class, "entity_nuke_mk5", i++, MainRegistry.instance, 1000, 1, true);
