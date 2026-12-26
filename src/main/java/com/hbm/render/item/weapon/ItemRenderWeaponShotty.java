@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.animloader.AnimationWrapper;
 import com.hbm.config.GeneralConfig;
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.TEISRBase;
@@ -36,7 +37,7 @@ public class ItemRenderWeaponShotty extends TEISRBase {
 					GL11.glTranslated(0, -7, -0.6);
 					double[] recoil = HbmAnimations.getRelevantTransformation("MEATHOOK_RECOIL", EnumHand.MAIN_HAND);
 					GL11.glTranslated(recoil[2], recoil[1], 0);
-					if(this.entity != null && this.entity.isSneaking()) {
+					if(HbmKeybinds.isGunAiming(this.entity)) {
 						GL11.glTranslated(0, 0.20, 0.43);
 						GL11.glRotated(-4, 1, 0, 0);
 						GL11.glRotated(5, 0, 1, 0);
@@ -75,7 +76,7 @@ public class ItemRenderWeaponShotty extends TEISRBase {
 				GL11.glRotatef(175F, 0.0F, 1.0F, 0.0F);
 				GL11.glScaled(2, 2, 2);
 				
-				if(entity.isSneaking()) {
+				if(HbmKeybinds.isGunAiming(entity)) {
 					GL11.glTranslatef(0F, 1.0F, -1.8F);
 					GL11.glRotatef(3.5F, 0.0F, 1.0F, 0.0F);
 				} else {

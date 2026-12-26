@@ -2,6 +2,7 @@ package com.hbm.render.item.weapon;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.ItemGunBase;
 import com.hbm.main.ResourceManager;
@@ -39,7 +40,7 @@ public class ItemRenderWeaponQuadro extends TEISRBase {
 				}*/
 				if(type == TransformType.FIRST_PERSON_RIGHT_HAND) {
 					GL11.glTranslated(-1.0, -0.5, 0);
-					if(this.entity != null && entity.isSneaking()) {
+					if(HbmKeybinds.isGunAiming(this.entity)) {
 						GL11.glTranslated(0.5, 0.2, 1.5);
 						GL11.glRotated(5, 0, 1, 0);
 					}

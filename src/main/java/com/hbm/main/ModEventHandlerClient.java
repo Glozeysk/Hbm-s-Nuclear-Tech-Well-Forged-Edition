@@ -945,6 +945,10 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void fovUpdate(FOVUpdateEvent e){
 		EntityPlayer player = e.getEntity();
+		if(HbmKeybinds.isGunAiming(player)
+				&& (player.getHeldItemMainhand().getItem() instanceof ItemGunBase || player.getHeldItemOffhand().getItem() instanceof ItemGunBase)) {
+			e.setNewfov(e.getFov() * 0.85F);
+		}
 		if(player.getHeldItemMainhand().getItem() == ModItems.gun_supershotgun && ItemGunShotty.hasHookedEntity(player.world, player.getHeldItemMainhand())) {
 			e.setNewfov(e.getFov()*1.1F);
 		}
@@ -1827,15 +1831,10 @@ public class ModEventHandlerClient {
 				event.setCanceled(true);
 
 			ItemGunBase item = (ItemGunBase) player.getHeldItem(EnumHand.MAIN_HAND).getItem();
-			if(event.getButton() == 0 && !m1 && !m2) {
+			if(event.getButton() == 0 && !m1) {
 				ItemGunBase.m1 = true;
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 0, EnumHand.MAIN_HAND));
 				item.startActionClient(player.getHeldItemMainhand(), player.world, player, true, EnumHand.MAIN_HAND);
-			}
-			else if(event.getButton() == 1 && !m2 && !m1) {
-				ItemGunBase.m2 = true;
-				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 1, EnumHand.MAIN_HAND));
-				item.startActionClient(player.getHeldItemMainhand(), player.world, player, false, EnumHand.MAIN_HAND);
 			}
 		}
 		if(player.getHeldItem(EnumHand.OFF_HAND) != null && player.getHeldItem(EnumHand.OFF_HAND).getItem() instanceof ItemGunBase) {
@@ -1844,15 +1843,10 @@ public class ModEventHandlerClient {
 				event.setCanceled(true);
 
 			ItemGunBase item = (ItemGunBase) player.getHeldItem(EnumHand.OFF_HAND).getItem();
-			if(event.getButton() == 0 && !m1 && !m2) {
+			if(event.getButton() == 0 && !m1) {
 				ItemGunBase.m1 = true;
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 0, EnumHand.OFF_HAND));
 				item.startActionClient(player.getHeldItemOffhand(), player.world, player, true, EnumHand.OFF_HAND);
-			}
-			else if(event.getButton() == 1 && !m2 && !m1) {
-				ItemGunBase.m2 = true;
-				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 1, EnumHand.OFF_HAND));
-				item.startActionClient(player.getHeldItemOffhand(), player.world, player, false, EnumHand.OFF_HAND);
 			}
 		}
 	}

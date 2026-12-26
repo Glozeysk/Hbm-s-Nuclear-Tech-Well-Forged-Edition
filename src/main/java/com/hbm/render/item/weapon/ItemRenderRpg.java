@@ -2,6 +2,7 @@ package com.hbm.render.item.weapon;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.ModItems;
 import com.hbm.lib.RefStrings;
 import com.hbm.render.item.TEISRBase;
@@ -46,7 +47,7 @@ public class ItemRenderRpg extends TEISRBase {
 			GL11.glScaled(0.75, 0.75, 0.75);
 			if(item.getItem() == ModItems.gun_panzerschreck) {
 				GL11.glTranslated(0, 0.2, 0);
-				if(Minecraft.getMinecraft().player.isSneaking() && type == TransformType.FIRST_PERSON_RIGHT_HAND){
+				if(HbmKeybinds.isGunAiming(Minecraft.getMinecraft().player) && type == TransformType.FIRST_PERSON_RIGHT_HAND){
 					GL11.glTranslated(0.5, 0.1, 0.82);
 				}
 			}
@@ -61,7 +62,7 @@ public class ItemRenderRpg extends TEISRBase {
 			
 			if(item.getItem() == ModItems.gun_panzerschreck) {
 				GL11.glScalef(1.5F, 1.5F, 1.5F);
-				if(Minecraft.getMinecraft().player.isSneaking()){
+				if(HbmKeybinds.isGunAiming(Minecraft.getMinecraft().player)){
 					GL11.glRotated(10, 0, 0, 1);
 				}
 

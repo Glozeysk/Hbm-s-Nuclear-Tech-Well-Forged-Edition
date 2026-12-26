@@ -8,6 +8,7 @@ import com.hbm.packet.KeybindPacket;
 import com.hbm.packet.PacketDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
@@ -24,6 +25,8 @@ public class HbmKeybinds {
 	public static KeyBinding gogglesKey = new KeyBinding(category + ".toggleGoggles", Keyboard.KEY_NUMPAD7, category);
 	public static KeyBinding abilityAltKey = new KeyBinding(category + ".abilityAlt", Keyboard.KEY_LMENU, category);
 	public static KeyBinding performanceMenuKey = new KeyBinding(category + ".performanceMenu", Keyboard.KEY_F10, category);
+	public static KeyBinding gunAimKey = new KeyBinding(category + ".gunAim", -99, category);
+	public static KeyBinding gunAltFireKey = new KeyBinding(category + ".gunAltFire", -99, category);
 
 	public static KeyBinding craneUpKey = new KeyBinding(category + ".craneMoveUp", Keyboard.KEY_UP, category);
 	public static KeyBinding craneDownKey = new KeyBinding(category + ".craneMoveDown", Keyboard.KEY_DOWN, category);
@@ -43,6 +46,16 @@ public class HbmKeybinds {
 		ClientRegistry.registerKeyBinding(craneLoadKey);
 		ClientRegistry.registerKeyBinding(abilityAltKey);
 		ClientRegistry.registerKeyBinding(performanceMenuKey);
+		ClientRegistry.registerKeyBinding(gunAimKey);
+		ClientRegistry.registerKeyBinding(gunAltFireKey);
+	}
+
+	/** Returns true while the local player is holding the configured gun aim key. */
+	public static boolean isGunAiming(EntityLivingBase entity) {
+		if(entity == null) return false;
+		Minecraft mc = Minecraft.getMinecraft();
+		if(entity != mc.player) return false;
+		return gunAimKey.isKeyDown();
 	}
 
 	@SubscribeEvent

@@ -109,16 +109,15 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 	protected void updateClient(ItemStack stack, World world, EntityPlayer entity, int slot, EnumHand hand) {
 
 		boolean clickLeft = Mouse.isButtonDown(0);
-		boolean clickRight = Mouse.isButtonDown(1);
+		boolean clickRight = HbmKeybinds.gunAltFireKey.isKeyDown();
 		boolean left = m1;
 		boolean right = m2;
 		
 		if(hand != null) {
-			if(left && right) {
-				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 0, hand));
-				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 1, hand));
-				m1 = false;
-				m2 = false;
+			if(clickRight && !m2 && !getIsAltDown(stack)) {
+				m2 = true;
+				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 1, hand));
+				startActionClient(stack, world, entity, false, hand);
 			}
 			
 			if((m1 || getIsMouseDown(stack)) && !clickLeft) {
@@ -747,7 +746,7 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 			if(((IHoldableWeapon) player.getHeldItem(hand).getItem()).hasCustomHudElement()){
 				((IHoldableWeapon) player.getHeldItem(hand).getItem()).renderHud(event.getResolution(), Minecraft.getMinecraft().ingameGUI, player.getHeldItemMainhand(), event.getPartialTicks());
 			} else {
-				if(!(gcfg.hasSights && player.isSneaking()))
+				if(!(gcfg.hasSights && HbmKeybinds.isGunAiming(player)))
 					RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, ((IHoldableWeapon) player.getHeldItem(hand).getItem()).getCrosshair());
 				else
 					RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, Crosshair.NONE);

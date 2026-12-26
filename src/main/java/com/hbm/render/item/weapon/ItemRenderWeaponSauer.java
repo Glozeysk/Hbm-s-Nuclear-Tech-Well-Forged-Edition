@@ -2,6 +2,7 @@ package com.hbm.render.item.weapon;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.TEISRBase;
@@ -39,7 +40,7 @@ public class ItemRenderWeaponSauer extends TEISRBase {
 
 			if(type == TransformType.FIRST_PERSON_RIGHT_HAND) {
 				GL11.glTranslated(0.8, -1, 0);
-				if(this.entity != null && entity.isSneaking()) {
+				if(HbmKeybinds.isGunAiming(this.entity)) {
 					GL11.glTranslated(-0.5, 0.1, -0.53);
 					GL11.glRotated(7, 0, 1, 0);
 					GL11.glRotated(4, 1, 0, 0);
@@ -57,7 +58,7 @@ public class ItemRenderWeaponSauer extends TEISRBase {
 			if(recoil != null)
 				GL11.glTranslated(0, 0, recoil[0]);
 
-			if(player.isSneaking() && type == TransformType.FIRST_PERSON_RIGHT_HAND) {
+			if(HbmKeybinds.isGunAiming(player) && type == TransformType.FIRST_PERSON_RIGHT_HAND) {
 				GL11.glRotatef(-3F, 0.0F, 0.0F, 1.0F);
 				GL11.glRotatef(2F, 0.0F, 1.0F, 0.0F);
 				GL11.glRotatef(3F, 1.0F, 0.0F, 0.0F);

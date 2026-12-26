@@ -2,6 +2,7 @@ package com.hbm.render.item.weapon;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.ModItems;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.HbmAnimations;
@@ -65,7 +66,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 			} else {
 				if(item.getItem() == ModItems.gun_hk69) {
 					GL11.glTranslated(-1.0, 0.0, -0.2);
-					if(this.entity != null && entity.isSneaking()){
+					if(HbmKeybinds.isGunAiming(this.entity)){
 						GL11.glTranslated(0.5, 0.2, 1.14);
 						GL11.glRotated(5, 0, 1, 0);
 					}
@@ -74,7 +75,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 					GL11.glRotated(-5, 0, 1, 0);
 				} else if(item.getItem() == ModItems.gun_deagle) {
 					GL11.glTranslated(0, 0, 0.2);
-					if(this.entity != null && this.entity.isSneaking()) {
+					if(HbmKeybinds.isGunAiming(this.entity)) {
 						GL11.glTranslated(0, 0.20, 0.72);
 						GL11.glRotated(10, 0, 1, 0);
 					}
@@ -83,7 +84,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 					GL11.glScaled(0.2, 0.2, 0.2);
 				} else if(item.getItem() == ModItems.gun_ks23) {
 					GL11.glTranslated(-0.1, 0.3, 0.4);
-					if(this.entity != null && this.entity.isSneaking()) {
+					if(HbmKeybinds.isGunAiming(this.entity)) {
 						GL11.glTranslated(-0.2, 0.25, 0.53);
 						GL11.glRotated(10, 0, 1, 0);
 					}
@@ -91,7 +92,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 					GL11.glRotated(-25, 1, 0, 0);
 				} else if(item.getItem() == ModItems.gun_flamer) {
 					GL11.glTranslated(-0.5, -0.5, 0);
-					if(this.entity != null && this.entity.isSneaking()) {
+					if(HbmKeybinds.isGunAiming(this.entity)) {
 						GL11.glTranslated(0, 0.15, 0.53);
 					}
 					GL11.glRotated(265, 0, 1, 0);
@@ -99,7 +100,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 					GL11.glScaled(0.5, 0.5, 0.5);
 				} else if(item.getItem() == ModItems.gun_flechette) {
 					GL11.glTranslated(-0.5, -1, 0.3);
-					if(this.entity != null && entity.isSneaking()){
+					if(HbmKeybinds.isGunAiming(this.entity)){
 						GL11.glTranslated(-0.8, 0.55, 0.7);
 						GL11.glRotated(6, 0, 1, 0);
 					}
