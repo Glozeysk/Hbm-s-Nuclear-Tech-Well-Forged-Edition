@@ -85,8 +85,10 @@ public class CraftingManager {
 		addRecipeAuto(new ItemStack(ModItems.pellet_coal, 1), new Object[] { "PFP", "FOF", "PFP", 'P', COAL.dust(), 'F', Items.FLINT, 'O', ModBlocks.gravel_obsidian });
 
 		addRecipeAuto(new ItemStack(ModBlocks.marker_structure, 1), new Object[] { "L", "G", "R", 'L', LAPIS.dust(), 'G', Items.GLOWSTONE_DUST, 'R', Blocks.REDSTONE_TORCH });
-		addRecipeAuto(new ItemStack(ModBlocks.conveyor_chute, 3), new Object[] { "IGI", "IGI", "ICI", 'I', IRON.ingot(), 'G', ModBlocks.steel_grate, 'C', ModBlocks.conveyor });
+		addRecipeAuto(new ItemStack(ModBlocks.conveyor_chute, 3), new Object[] { " | ", " B ", " * ", '|', ModBlocks.chain, 'B', ModBlocks.conveyor_board, '*', ModBlocks.conveyor });
 		addRecipeAuto(new ItemStack(ModBlocks.conveyor_lift, 3), new Object[] { "IGI", "IGI", "ICI", 'I', IRON.ingot(), 'G', ModBlocks.chain, 'C', ModBlocks.conveyor });
+		addRecipeAuto(new ItemStack(ModBlocks.conveyor_board, 4), new Object[] { "* *", "| |", "* *", '*', ModBlocks.steel_beam, '|', ModBlocks.steel_grate });
+		addShapelessAuto(new ItemStack(ModBlocks.conveyor_scanner, 1), new Object[] { ModBlocks.conveyor_board, Blocks.OBSERVER });
 		
 		Object[] craneCasing = new Object[] {
 				Blocks.STONEBRICK, 1,

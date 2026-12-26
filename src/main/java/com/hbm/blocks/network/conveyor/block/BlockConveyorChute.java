@@ -26,9 +26,23 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 public class BlockConveyorChute extends BlockConveyor {
 
     public static final PropertyInteger TYPE = PropertyInteger.create("type", 0, 2);
+
+    /** Flat side panels of the chute model are at x = 0.125 (2 px) and 0.8875 (14.2 px). */
+    private static final AxisAlignedBB[] SIDE_WALLS_NS = new AxisAlignedBB[] {
+            new AxisAlignedBB(0.09375D, 0.0D, 0.0D, 0.15625D, 1.0D, 1.0D),
+            new AxisAlignedBB(0.85625D, 0.0D, 0.0D, 0.91875D, 1.0D, 1.0D)
+    };
+    private static final AxisAlignedBB[] SIDE_WALLS_EW = new AxisAlignedBB[] {
+            new AxisAlignedBB(0.0D, 0.0D, 0.09375D, 1.0D, 1.0D, 0.15625D),
+            new AxisAlignedBB(0.0D, 0.0D, 0.85625D, 1.0D, 1.0D, 0.91875D)
+    };
 
     public BlockConveyorChute(Material materialIn, String s) {
         this(materialIn, s, new double[]{0.0D});
@@ -96,6 +110,7 @@ public class BlockConveyorChute extends BlockConveyor {
             Block targetBlock = world.getBlockState(targetPos).getBlock();
 
             if(targetBlock instanceof BlockConveyor && !(targetBlock instanceof BlockConveyorChute)) {
+                if(BlockConveyorBoard.hasBoard(world, targetPos)) continue;
                 BlockConveyor conveyor = (BlockConveyor) targetBlock;
                 Vec3d probe = new Vec3d(itemPos.x, targetPos.getY() + 0.25D, itemPos.z);
                 return conveyor.getClosestSnappingPosition(world, targetPos, probe);
@@ -208,6 +223,19 @@ public class BlockConveyorChute extends BlockConveyor {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
         return FULL_BLOCK_AABB;
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World worldIn, BlockPos pos, AxisAlignedBB entityBox,
+            List<AxisAlignedBB> collidingBoxes, @Nullable Entity entityIn, boolean isActualState) {
+        if(this instanceof BlockConveyorLift) {
+            super.addCollisionBoxToList(state, worldIn, pos, entityBox, collidingBoxes, entityIn, isActualState);
+            return;
+        }
+        AxisAlignedBB[] walls = state.getValue(FACING).getAxis() == EnumFacing.Axis.Z ? SIDE_WALLS_NS : SIDE_WALLS_EW;
+        for(AxisAlignedBB wall : walls) {
+            addCollisionBoxToList(pos, entityBox, collidingBoxes, wall);
+        }
     }
 
     @Override

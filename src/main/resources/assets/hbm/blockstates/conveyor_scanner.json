@@ -1,0 +1,65 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "facing=north,position=0": {
+      "model": "hbm:conveyor_scanner_0.obj"
+    },
+    "facing=north,position=1": {
+      "model": "hbm:conveyor_scanner_1.obj"
+    },
+    "facing=north,position=2": {
+      "model": "hbm:conveyor_scanner_2.obj"
+    },
+    "facing=north,position=3": {
+      "model": "hbm:conveyor_scanner_3.obj"
+    },
+    "facing=south,position=0": {
+      "model": "hbm:conveyor_scanner_0.obj",
+      "y": 180
+    },
+    "facing=south,position=1": {
+      "model": "hbm:conveyor_scanner_1.obj",
+      "y": 180
+    },
+    "facing=south,position=2": {
+      "model": "hbm:conveyor_scanner_2.obj",
+      "y": 180
+    },
+    "facing=south,position=3": {
+      "model": "hbm:conveyor_scanner_3.obj",
+      "y": 180
+    },
+    "facing=west,position=0": {
+      "model": "hbm:conveyor_scanner_0.obj",
+      "y": 270
+    },
+    "facing=west,position=1": {
+      "model": "hbm:conveyor_scanner_1.obj",
+      "y": 270
+    },
+    "facing=west,position=2": {
+      "model": "hbm:conveyor_scanner_2.obj",
+      "y": 270
+    },
+    "facing=west,position=3": {
+      "model": "hbm:conveyor_scanner_3.obj",
+      "y": 270
+    },
+    "facing=east,position=0": {
+      "model": "hbm:conveyor_scanner_0.obj",
+      "y": 90
+    },
+    "facing=east,position=1": {
+      "model": "hbm:conveyor_scanner_1.obj",
+      "y": 90
+    },
+    "facing=east,position=2": {
+      "model": "hbm:conveyor_scanner_2.obj",
+      "y": 90
+    },
+    "facing=east,position=3": {
+      "model": "hbm:conveyor_scanner_3.obj",
+      "y": 90
+    }
+  }
+}

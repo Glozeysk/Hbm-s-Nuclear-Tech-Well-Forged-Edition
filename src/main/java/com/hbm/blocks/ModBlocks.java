@@ -1182,6 +1182,8 @@ public class ModBlocks {
 	public static final Block conveyor_lift_double = new BlockConveyorLiftDouble(Material.IRON, "conveyor_lift_double").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block conveyor_chute_double_express = new BlockConveyorChuteDoubleExpress(Material.IRON, "conveyor_chute_double_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block conveyor_lift_double_express = new BlockConveyorLiftDoubleExpress(Material.IRON, "conveyor_lift_double_express").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_scanner = new BlockConveyorScanner(Material.IRON, "conveyor_scanner").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
+	public static final Block conveyor_board = new BlockConveyorBoard(Material.IRON, "conveyor_board").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 
 	public static final Block crane_ejector = new CraneEjector(Material.IRON, "crane_ejector").setHardness(3.0F).setResistance(2.0F).setCreativeTab(MainRegistry.logisticsTab);
 	public static final Block crane_ejector_alt = new CraneEjectorAlt(Material.IRON, "crane_ejector_alt").setHardness(3.0F).setResistance(2.0F);

@@ -10,6 +10,8 @@ import com.hbm.config.BombConfig;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockModDoor;
 import com.hbm.blocks.items.ItemBlockHazard;
+import com.hbm.blocks.items.ItemBlockConveyorBoard;
+import com.hbm.blocks.items.ItemBlockConveyorScanner;
 import com.hbm.blocks.items.ItemBlockScrap;
 import com.hbm.blocks.machine.ItemSelfcharger;
 import com.hbm.forgefluid.ModForgeFluids;
@@ -3704,6 +3706,10 @@ public class ModItems {
 				ForgeRegistries.ITEMS.register(new ItemBlockHazard(block).setRegistryName(block.getRegistryName()));
 			} else if(block == ModBlocks.block_scrap){
 				ForgeRegistries.ITEMS.register(new ItemBlockScrap(block).setRegistryName(block.getRegistryName()));
+			} else if(block == ModBlocks.conveyor_scanner){
+				ForgeRegistries.ITEMS.register(new ItemBlockConveyorScanner(block).setRegistryName(block.getRegistryName()));
+			} else if(block == ModBlocks.conveyor_board){
+				ForgeRegistries.ITEMS.register(new ItemBlockConveyorBoard(block).setRegistryName(block.getRegistryName()));
 			} else if(block instanceof BlockModDoor){
 			} else if(block instanceof BlockStorageCrate && block != ModBlocks.safe){
 				ForgeRegistries.ITEMS.register(new ItemBlockStorageCrate(block).setRegistryName(block.getRegistryName()));

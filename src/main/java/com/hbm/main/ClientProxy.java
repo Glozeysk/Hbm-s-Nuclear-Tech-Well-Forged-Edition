@@ -601,6 +601,7 @@ public class ClientProxy extends ServerProxy {
 		MinecraftForge.EVENT_BUS.register(new ArmorFirstPersonHandler());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.misc.ArmorChargeHudRenderer());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.world.MultiblockPlacementPreviewRenderer());
+		MinecraftForge.EVENT_BUS.register(new com.hbm.render.world.ConveyorScannerPreviewRenderer());
 		AdvancedModelLoader.registerModelHandler(new HmfModelLoader());
 		MinecraftForge.EVENT_BUS.register(theInfoSystem);
         FMLCommonHandler.instance().bus().register(theInfoSystem);
@@ -617,6 +618,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.registerKeyBinding(fsbFlashlight);
 
 		HbmKeybinds.register();
+		ClientRegistry.bindTileEntitySpecialRenderer(com.hbm.tileentity.network.TileEntityConveyorScanner.class, new com.hbm.render.tileentity.RenderConveyorScanner());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachinePress.class, new RenderPress());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineAssembler.class, new RenderAssembler());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineAssembly.class, new RenderAssembly());

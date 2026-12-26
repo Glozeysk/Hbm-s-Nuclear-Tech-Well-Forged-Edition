@@ -3,6 +3,7 @@ package com.hbm.tileentity.network;
 import api.hbm.block.IConveyorInput;
 import api.hbm.block.IConveyorOutput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorBoard;
 import com.hbm.blocks.network.conveyor.BeltItemData;
 import com.hbm.blocks.network.conveyor.BeltLane;
 import com.hbm.blocks.network.conveyor.BeltSegment;
@@ -138,6 +139,9 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
 
                     EnumFacing left = conveyorFacing.rotateYCCW();
                     EnumFacing right = conveyorFacing.rotateY();
+                    if(BlockConveyorBoard.hasBoard(world, pos.offset(dir)) && (fromConveyorToRouter == left || fromConveyorToRouter == right)) {
+                        return 0;
+                    }
 
                     if (fromConveyorToRouter == right) {
                         routeType = BeltItemData.ROUTE_RIGHT_ENTRY;
@@ -209,6 +213,13 @@ public class TileEntityCraneRouter extends TileEntityMachineBase implements IGUI
         if (targetTe instanceof IConveyorInput) {
             return ((IConveyorInput) targetTe).canAcceptAny();
         } else if (targetBlock instanceof BlockConveyor) {
+            BlockConveyor conveyor = (BlockConveyor) targetBlock;
+            EnumFacing conveyorFacing = conveyor.getLaneFacing(world, pos.offset(dir));
+            EnumFacing fromConveyorToRouter = dir.getOpposite();
+            if(BlockConveyorBoard.hasBoard(world, pos.offset(dir))
+                    && (fromConveyorToRouter == conveyorFacing.rotateYCCW() || fromConveyorToRouter == conveyorFacing.rotateY())) {
+                return false;
+            }
             BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos.offset(dir));
             if (segment != null) {
                 int blockIndex = segment.getBlockIndex(pos.offset(dir));

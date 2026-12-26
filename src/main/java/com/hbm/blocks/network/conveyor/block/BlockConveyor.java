@@ -38,6 +38,7 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -254,6 +255,11 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		if (entity.posZ < pos.getZ() || entity.posZ >= pos.getZ() + 1.0D) return;
 
 		EnumFacing moveDir = getLaneFacing(world, pos);
+
+		if(!world.isRemote) {
+			checkEntityScannerCrossing(world, pos, entity, moveDir);
+		}
+
 		double speed = getConveyorSpeed() * 2.0D;
 		double along = entity.motionX * moveDir.getXOffset() + entity.motionZ * moveDir.getZOffset();
 
@@ -297,6 +303,25 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		entity.velocityChanged = true;
 	}
 
+	private void checkEntityScannerCrossing(World world, BlockPos pos, Entity entity, EnumFacing moveDir) {
+		BlockPos scannerPos = pos.up();
+		if(!world.isBlockLoaded(scannerPos)) return;
+		IBlockState scannerState = world.getBlockState(scannerPos);
+		if(!(scannerState.getBlock() instanceof BlockConveyorScanner)) return;
+
+		TileEntity scannerTe = world.getTileEntity(scannerPos);
+		if(!(scannerTe instanceof com.hbm.tileentity.network.TileEntityConveyorScanner)) return;
+
+		int slot = scannerState.getValue(BlockConveyorScanner.POSITION) & 3;
+		double center = (slot + 0.5D) * BeltLane.ITEM_LENGTH;
+		double current = getLaneProgress(pos, moveDir, new Vec3d(entity.posX, entity.posY, entity.posZ));
+		double previous = getLaneProgress(pos, moveDir, new Vec3d(entity.prevPosX, entity.prevPosY, entity.prevPosZ));
+
+		if(current > previous + EPS && previous <= center + EPS && current >= center - EPS) {
+			((com.hbm.tileentity.network.TileEntityConveyorScanner) scannerTe).triggerDetected();
+		}
+	}
+
 	private static Vec3d getItemProbe(BlockPos pos, IConveyorItem entity) {
 		if(entity instanceof Entity) {
 			Entity e = (Entity) entity;
@@ -315,6 +340,7 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 	@Override
 	public boolean canItemEnter(World world, int x, int y, int z, EnumFacing dir, IConveyorItem entity) {
 		BlockPos pos = new BlockPos(x, y, z);
+		if(isSideInputBlockedByBoard(world, pos, dir)) return false;
 		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
 		if(segment == null) return false;
 
@@ -337,6 +363,10 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		if(stack.isEmpty()) return;
 
 		BlockPos pos = new BlockPos(x, y, z);
+		if(isSideInputBlockedByBoard(world, pos, dir)) {
+			world.spawnEntity(new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, stack));
+			return;
+		}
 		BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos);
 		int blockIndex = segment == null ? -1 : segment.getBlockIndex(pos);
 		Vec3d probe = getItemProbe(pos, entity);
@@ -371,6 +401,10 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 	@Override
 	public void breakBlock(World world, BlockPos pos, IBlockState state) {
 		if (!world.isRemote) {
+			BlockPos above = pos.up();
+			if(world.getBlockState(above).getBlock() instanceof BlockConveyorScanner) {
+				world.destroyBlock(above, true);
+			}
 			BeltSegmentManager.onBlockRemoved(world, pos, state);
 		}
 		super.breakBlock(world, pos, state);
@@ -389,6 +423,42 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 		if(!world.isRemote) {
 			world.notifyBlockUpdate(pos, state, state, 3);
 		}
+	}
+
+	@Override
+	public boolean canProvidePower(IBlockState state) {
+		return true;
+	}
+
+	@Override
+	public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+		if(side != null && side.getAxis().isHorizontal()) {
+			IBlockState above = world.getBlockState(pos.up());
+			if(above.getBlock() instanceof BlockConveyorScanner) {
+				TileEntity te = world.getTileEntity(pos.up());
+				if(te instanceof com.hbm.tileentity.network.TileEntityConveyorScanner
+						&& ((com.hbm.tileentity.network.TileEntityConveyorScanner) te).isPowered()) {
+					return 15;
+				}
+			}
+		}
+		return 0;
+	}
+
+	@Override
+	public int getStrongPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+		return getWeakPower(state, world, pos, side);
+	}
+
+	@Override
+	public boolean canConnectRedstone(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+		return side != null && side.getAxis().isHorizontal();
+	}
+
+	private boolean isSideInputBlockedByBoard(World world, BlockPos pos, EnumFacing dir) {
+		if(dir == null || !BlockConveyorBoard.hasBoard(world, pos)) return false;
+		EnumFacing moveDir = getLaneFacing(world, pos);
+		return dir.getAxis() != moveDir.getAxis();
 	}
 
 	@Override
@@ -449,6 +519,22 @@ public class BlockConveyor extends Block implements IConveyorBelt, IEnterableBlo
 	@Override
 	public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
 		return CONVEYOR_BB;
+	}
+
+	@Override
+	@Nullable
+	public RayTraceResult collisionRayTrace(IBlockState blockState, World worldIn, BlockPos pos, Vec3d start, Vec3d end) {
+		// Scanner/board models are mounted on top of the conveyor and their bounding boxes hang
+		// down into this block's cell. The ray marcher only tests the block of the cell the ray is in,
+		// so forward hit tests to the block above or side targeting will miss it.
+		BlockPos abovePos = pos.up();
+		IBlockState above = worldIn.getBlockState(abovePos);
+		Block aboveBlock = above.getBlock();
+		if(aboveBlock instanceof BlockConveyorScanner || aboveBlock instanceof BlockConveyorBoard) {
+			RayTraceResult hit = above.collisionRayTrace(worldIn, abovePos, start, end);
+			if(hit != null) return hit;
+		}
+		return super.collisionRayTrace(blockState, worldIn, pos, start, end);
 	}
 
 	@Override

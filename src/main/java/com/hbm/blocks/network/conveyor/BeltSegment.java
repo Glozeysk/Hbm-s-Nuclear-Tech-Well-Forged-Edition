@@ -2,7 +2,10 @@ package com.hbm.blocks.network.conveyor;
 
 import api.hbm.block.IConveyorInput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorBoard;
 import com.hbm.blocks.network.conveyor.block.BlockConveyorChute;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorScanner;
+import com.hbm.tileentity.network.TileEntityConveyorScanner;
 import com.hbm.entity.item.EntityMovingItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -221,6 +224,10 @@ public class BeltSegment {
                 item.setProgress(newProgress);
                 item.setStopped(nowStopped);
 
+                if(!vertical) {
+                    checkScannerCrossings(world, currentProgress, newProgress);
+                }
+
                 if (item.getRouteType() != BeltItemData.ROUTE_FORWARD) {
                     ConveyorRoute route = ConveyorRoute.getByType(item.getRouteType());
                     if (route != null) {
@@ -251,6 +258,33 @@ public class BeltSegment {
         }
     }
 
+    private void checkScannerCrossings(World world, double oldProgress, double newProgress) {
+        if(blocks.isEmpty()) return;
+        if(newProgress < oldProgress - EPS) return;
+
+        int minBlock = (int) Math.floor(oldProgress + EPS);
+        int maxBlock = (int) Math.floor(newProgress - EPS);
+        if(minBlock < 0) minBlock = 0;
+        if(maxBlock >= blocks.size()) maxBlock = blocks.size() - 1;
+
+        for(int idx = minBlock; idx <= maxBlock; idx++) {
+            BlockPos scannerPos = blocks.get(idx).up();
+            if(!world.isBlockLoaded(scannerPos)) continue;
+            IBlockState scannerState = world.getBlockState(scannerPos);
+            if(!(scannerState.getBlock() instanceof BlockConveyorScanner)) continue;
+
+            TileEntity scannerTe = world.getTileEntity(scannerPos);
+            if(!(scannerTe instanceof TileEntityConveyorScanner)) continue;
+
+            int slot = scannerState.getValue(BlockConveyorScanner.POSITION) & 3;
+            double center = idx + (slot + 0.5D) * BeltLane.ITEM_LENGTH;
+            boolean crossed = oldProgress <= center + EPS && newProgress >= center - EPS;
+            if(crossed) {
+                ((TileEntityConveyorScanner) scannerTe).triggerDetected();
+            }
+        }
+    }
+
     private void checkExitState(World world) {
         BlockPos lastBlock = blocks.get(blocks.size() - 1);
         BlockPos nextPos = lastBlock.offset(direction);
@@ -272,6 +306,14 @@ public class BeltSegment {
         }
 
         if (nextBlock instanceof BlockConveyor) {
+            BlockConveyor nextConveyor = (BlockConveyor) nextBlock;
+            EnumFacing nextFacing = nextConveyor.getLaneFacing(world, nextPos);
+            if (direction != nextFacing && BlockConveyorBoard.hasBoard(world, nextPos)) {
+                for (int l = 0; l < laneCount; l++) {
+                    exitBlocked[l] = true;
+                }
+                return;
+            }
             BeltSegment nextSegment = BeltSegmentManager.getSegmentAt(world, nextPos);
             if (nextSegment != null) {
                 for (int l = 0; l < laneCount; l++) {
@@ -343,6 +385,9 @@ public class BeltSegment {
 
                 EnumFacing nextFacing = nextConveyor.getLaneFacing(world, nextPos);
                 boolean isSideEntry = direction != nextFacing;
+                if (isSideEntry && BlockConveyorBoard.hasBoard(world, nextPos)) {
+                    return false;
+                }
 
                 int targetLane;
                 int routeType = BeltItemData.ROUTE_FORWARD;
@@ -421,6 +466,7 @@ public class BeltSegment {
             TileEntity te = world.getTileEntity(pos);
 
             if(block instanceof BlockConveyor && !(block instanceof BlockConveyorChute)) {
+                if(BlockConveyorBoard.hasBoard(world, pos)) continue;
                 BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, pos);
                 if(next != null) {
                     int index = next.getBlockIndex(pos);
@@ -463,6 +509,7 @@ public class BeltSegment {
             TileEntity te = world.getTileEntity(pos);
 
             if(block instanceof BlockConveyor && !(block instanceof BlockConveyorChute)) {
+                if(BlockConveyorBoard.hasBoard(world, pos)) continue;
                 if(spawnSideTransition(world, item, lane)) return true;
                 // No valid side trajectory (e.g. the adjacent block is not a
                 // closing block anymore): insert directly instead of spawning a
@@ -526,6 +573,7 @@ public class BeltSegment {
     private boolean insertIntoHorizontalBeltDirect(World world, BlockPos targetPos, BeltItemData item, int sourceLane) {
         Block targetBlock = world.getBlockState(targetPos).getBlock();
         if(!(targetBlock instanceof BlockConveyor) || targetBlock instanceof BlockConveyorChute) return false;
+        if(BlockConveyorBoard.hasBoard(world, targetPos)) return false;
 
         BeltSegment next = BeltSegmentManager.getOrCreateSegment(world, targetPos);
         if(next == null) return false;

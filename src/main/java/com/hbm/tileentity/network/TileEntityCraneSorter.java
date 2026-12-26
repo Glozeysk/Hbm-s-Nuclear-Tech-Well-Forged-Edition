@@ -3,6 +3,7 @@ package com.hbm.tileentity.network;
 import api.hbm.block.IConveyorInput;
 import api.hbm.block.IConveyorOutput;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorBoard;
 import com.hbm.blocks.network.conveyor.BeltItemData;
 import com.hbm.blocks.network.conveyor.BeltLane;
 import com.hbm.blocks.network.conveyor.BeltSegment;
@@ -147,6 +148,11 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
                     net.minecraft.block.state.IBlockState actualState = conveyor.getActualState(state, world, pos.offset(dir));
                     BlockConveyor.CurveType curve = actualState.getValue(BlockConveyor.CURVE);
                     EnumFacing fromConveyorToSorter = dir.getOpposite();
+                    EnumFacing sideLeft = conveyorFacing.rotateYCCW();
+                    EnumFacing sideRight = conveyorFacing.rotateY();
+                    if(BlockConveyorBoard.hasBoard(world, pos.offset(dir)) && (fromConveyorToSorter == sideLeft || fromConveyorToSorter == sideRight)) {
+                        return 0;
+                    }
 
                     int targetLane = sourceLane < segment.getLaneCount() ? sourceLane : 0;
                     int routeType = BeltItemData.ROUTE_FORWARD;
@@ -206,6 +212,13 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
         if (targetTe instanceof IConveyorInput) {
             return ((IConveyorInput) targetTe).canAcceptAny();
         } else if (targetBlock instanceof BlockConveyor) {
+            BlockConveyor conveyor = (BlockConveyor) targetBlock;
+            EnumFacing conveyorFacing = conveyor.getLaneFacing(world, pos.offset(dir));
+            EnumFacing fromConveyorToSorter = dir.getOpposite();
+            if(BlockConveyorBoard.hasBoard(world, pos.offset(dir))
+                    && (fromConveyorToSorter == conveyorFacing.rotateYCCW() || fromConveyorToSorter == conveyorFacing.rotateY())) {
+                return false;
+            }
             BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos.offset(dir));
             if (segment != null) {
                 int blockIndex = segment.getBlockIndex(pos.offset(dir));
@@ -252,6 +265,13 @@ public class TileEntityCraneSorter extends TileEntityMachineBase implements IGUI
                     return true;
                 }
             } else if (targetBlock instanceof BlockConveyor) {
+                BlockConveyor conveyor = (BlockConveyor) targetBlock;
+                EnumFacing conveyorFacing = conveyor.getLaneFacing(world, pos.offset(dir));
+                EnumFacing fromConveyorToSorter = dir.getOpposite();
+                if(BlockConveyorBoard.hasBoard(world, pos.offset(dir))
+                        && (fromConveyorToSorter == conveyorFacing.rotateYCCW() || fromConveyorToSorter == conveyorFacing.rotateY())) {
+                    continue;
+                }
                 BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, pos.offset(dir));
                 if (segment != null) {
                     int blockIndex = segment.getBlockIndex(pos.offset(dir));

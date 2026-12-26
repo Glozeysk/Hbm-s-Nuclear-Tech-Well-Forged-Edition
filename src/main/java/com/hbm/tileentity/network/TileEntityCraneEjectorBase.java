@@ -2,6 +2,7 @@ package com.hbm.tileentity.network;
 
 import api.hbm.block.IConveyorBelt;
 import com.hbm.blocks.network.conveyor.block.BlockConveyor;
+import com.hbm.blocks.network.conveyor.block.BlockConveyorBoard;
 import com.hbm.blocks.network.conveyor.BeltItemData;
 import com.hbm.blocks.network.conveyor.BeltLane;
 import com.hbm.blocks.network.conveyor.BeltSegment;
@@ -201,6 +202,7 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
     }
 
     private void pushToConveyorSide(BeltSegment segment, BlockConveyor conveyor, BlockPos conveyorPos, int blockIndex, EnumFacing outputSide, EnumFacing conveyorFacing) {
+        if(BlockConveyorBoard.hasBoard(world, conveyorPos)) return;
         net.minecraft.block.state.IBlockState state = world.getBlockState(conveyorPos);
         net.minecraft.block.state.IBlockState actualState = conveyor.getActualState(state, world, conveyorPos);
         BlockConveyor.CurveType curve = actualState.getValue(BlockConveyor.CURVE);
@@ -266,6 +268,7 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
         EnumFacing conveyorFacing = conveyor.getLaneFacing(world, conveyorPos);
 
         if(conveyorFacing != outputSide) {
+            if(BlockConveyorBoard.hasBoard(world, conveyorPos)) return 0;
             return insertStackToConveyorSide(segment, conveyor, conveyorPos, blockIndex, outputSide, conveyorFacing, stack);
         }
         return insertStackToConveyorFront(segment, blockIndex, stack);
@@ -339,6 +342,10 @@ public abstract class TileEntityCraneEjectorBase extends TileEntityCraneBase imp
         BlockPos conveyorPos = pos.offset(outputSide);
         Block block = world.getBlockState(conveyorPos).getBlock();
         if(!(block instanceof BlockConveyor)) return false;
+
+        BlockConveyor conveyor = (BlockConveyor) block;
+        EnumFacing conveyorFacing = conveyor.getLaneFacing(world, conveyorPos);
+        if(conveyorFacing != outputSide && BlockConveyorBoard.hasBoard(world, conveyorPos)) return false;
 
         BeltSegment segment = BeltSegmentManager.getOrCreateSegment(world, conveyorPos);
         if(segment == null) return false;
