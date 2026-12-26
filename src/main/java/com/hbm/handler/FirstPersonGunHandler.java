@@ -3,6 +3,7 @@ package com.hbm.handler;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.items.ModItems;
+import com.hbm.items.weapon.ItemGunBase;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.HbmAnimations;
 
@@ -41,10 +42,16 @@ public class FirstPersonGunHandler {
 
 	private static float sprintBlend = 0.0F;
 	private static float aimBlend = 0.0F;
+	private static float reloadBlend = 0.0F;
 	private static long lastFrameNanos = 0L;
+	private static long reloadLoopStartNanos = 0L;
+	private static boolean wasReloading = false;
 
 	private static final float GUN_SCALE = 0.24F;
 	private static final float AIM_SCALE = 0.32F;
+	private static final float KS23_SCALE = 0.72F;
+	private static final float KS23_AIM_SCALE = 0.95F;
+	private static final double[] ZERO = new double[]{0, 0, 0};
 	private static ModelPlayer classicModel;
 	private static ModelPlayer slimModel;
 
@@ -57,21 +64,23 @@ public class FirstPersonGunHandler {
 		ItemStack main = player.getHeldItem(EnumHand.MAIN_HAND);
 		ItemStack off = player.getHeldItem(EnumHand.OFF_HAND);
 
-		if(main.getItem() == ModItems.gun_sauer) {
+		if(main.getItem() == ModItems.gun_sauer || main.getItem() == ModItems.gun_ks23) {
 			if(event.getHand() == EnumHand.MAIN_HAND) {
 				event.setCanceled(true);
-				renderSauerFirstPerson(player, event, main);
+				renderFirstPerson(player, event, main, main.getItem() == ModItems.gun_ks23);
 			} else if(off.isEmpty()) {
 				event.setCanceled(true); // both arms are rendered as part of the weapon rig
 			}
 		}
 	}
 
-	private static void renderSauerFirstPerson(EntityPlayer player, RenderSpecificHandEvent event, ItemStack stack) {
+	private static void renderFirstPerson(EntityPlayer player, RenderSpecificHandEvent event, ItemStack stack, boolean ks23) {
 		float partialTicks = event.getPartialTicks();
 		boolean aiming = HbmKeybinds.isGunAiming(player);
-		float targetSprint = player.isSprinting() && !aiming ? 1.0F : 0.0F;
-		float targetAim = aiming ? 1.0F : 0.0F;
+		boolean reloading = ks23 && ItemGunBase.getIsReloading(stack);
+		float targetSprint = player.isSprinting() && !aiming && !reloading ? 1.0F : 0.0F;
+		float targetAim = aiming && !reloading ? 1.0F : 0.0F;
+		float targetReload = reloading ? 1.0F : 0.0F;
 
 		long now = System.nanoTime();
 		float dt = lastFrameNanos == 0L ? 0.016F : MathHelper.clamp((now - lastFrameNanos) / 1.0E9F, 0.0F, 0.1F);
@@ -80,20 +89,29 @@ public class FirstPersonGunHandler {
 		float smooth = 1.0F - (float) Math.exp(-dt * 12.0F);
 		sprintBlend += (targetSprint - sprintBlend) * smooth;
 		aimBlend += (targetAim - aimBlend) * smooth;
+		reloadBlend += (targetReload - reloadBlend) * smooth;
+
+		float baseScale = ks23 ? KS23_SCALE : GUN_SCALE;
+		float aimScale = ks23 ? KS23_AIM_SCALE : AIM_SCALE;
 
 		float walk = player.distanceWalkedModified + (player.distanceWalkedModified - player.prevDistanceWalkedModified) * partialTicks;
 		float time = player.ticksExisted + partialTicks;
 
 		// Idle / aim / sprint pose in camera space (1 unit = 1 block).
-		float idleX = 0.42F, idleY = -0.40F, idleZ = -0.45F;
-		float idleYaw = -11.0F, idlePitch = 1.0F, idleRoll = -5.0F;
+		float idleX = ks23 ? 0.36F : 0.42F;
+		float idleY = ks23 ? -0.22F : -0.40F;
+		float idleZ = ks23 ? -0.55F : -0.45F;
+		float idleYaw = ks23 ? -8.0F : -11.0F, idlePitch = ks23 ? 2.0F : 1.0F, idleRoll = ks23 ? -4.0F : -5.0F;
 
 		// Align the top sight line with the screen center while aiming (crosshair is hidden for guns with sights).
-		float aimX = 0.0F, aimY = -1.06F * AIM_SCALE, aimZ = -0.82F;
+		float topY = ks23 ? 0.19F : 1.06F;
+		float aimX = 0.0F, aimY = -topY * aimScale, aimZ = -0.82F;
 		float aimYaw = 0.0F, aimPitch = 0.0F, aimRoll = 0.0F;
 
 		// Centered, lowered carry pose while sprinting; pulled closer to the player's body.
-		float sprintX = 0.20F, sprintY = -0.34F, sprintZ = -0.50F;
+		float sprintX = ks23 ? 0.18F : 0.20F;
+		float sprintY = ks23 ? -0.24F : -0.34F;
+		float sprintZ = ks23 ? -0.54F : -0.50F;
 		float sprintYaw = 18.0F, sprintPitch = -10.0F, sprintRoll = -20.0F;
 
 		float px = lerp(idleX, aimX, aimBlend);
@@ -119,13 +137,67 @@ public class FirstPersonGunHandler {
 		py += bobY;
 		roll += bobRoll;
 
-		float gunScale = lerp(GUN_SCALE, AIM_SCALE, aimBlend);
+		// KS-23 reloading (TaCZ-style): tilt the gun to the left, pull shells from below the screen
+		// into the loading port one by one, and let the hand return to the fore-end when the reload ends.
+		if(reloadBlend > 0.001F) {
+			px += reloadBlend * 0.03F;
+			py += reloadBlend * 0.02F;
+			pz += reloadBlend * 0.03F;
+			yaw += reloadBlend * 4.0F;
+			pitch += reloadBlend * 6.0F;
+			roll += reloadBlend * -42.0F;
+		}
+
+		float gunScale = lerp(baseScale, aimScale, aimBlend);
 
 		EnumHand hand = EnumHand.MAIN_HAND;
-		double[] recoil = HbmAnimations.getRelevantTransformation("SAUER_RECOIL", hand);
-		double[] tilt = HbmAnimations.getRelevantTransformation("SAUER_TILT", hand);
-		double[] cock = HbmAnimations.getRelevantTransformation("SAUER_COCK", hand);
-		double[] eject = HbmAnimations.getRelevantTransformation("SAUER_SHELL_EJECT", hand);
+		String recoilBus = ks23 ? "KS23_RECOIL" : "SAUER_RECOIL";
+		double[] recoil = HbmAnimations.getRelevantTransformation(recoilBus, hand);
+		double[] tilt = ks23 ? ZERO : HbmAnimations.getRelevantTransformation("SAUER_TILT", hand);
+		double[] cock = ks23 ? ZERO : HbmAnimations.getRelevantTransformation("SAUER_COCK", hand);
+		double[] eject = ks23 ? ZERO : HbmAnimations.getRelevantTransformation("SAUER_SHELL_EJECT", hand);
+		double recoilMultiplier = ks23 ? 0.5D : 2.5D;
+		double recoilOffset = recoil[0] * recoilMultiplier;
+
+		// Hand anchor positions in normalized gun model coordinates.
+		float rightModelX, rightModelY, rightModelZ, leftModelX, leftModelY, leftModelZ;
+		float shellX = 0.0F, shellY = 0.0F, shellZ = 0.0F;
+		boolean drawShell = false;
+		if(ks23) {
+			// Hands sit lower under the gun so the shotgun rests on them instead of clipping through the arms.
+			rightModelX = 0.0F; rightModelY = -0.16F; rightModelZ = 0.02F;
+			float reloadPhase = 0.0F;
+			if(reloading) {
+				if(!wasReloading) {
+					// Short intro pause while the hand drops to the shell source.
+					reloadLoopStartNanos = now + 150_000_000L;
+				}
+				int durationTicks = Math.max(1, ((ItemGunBase) stack.getItem()).mainConfig.reloadDuration);
+				float shellSeconds = Math.max(0.25F, (durationTicks + 1) / 20.0F);
+				long elapsedNanos = now - reloadLoopStartNanos;
+				if(elapsedNanos > 0L) {
+					float elapsedSeconds = elapsedNanos / 1.0E9F;
+					reloadPhase = (elapsedSeconds / shellSeconds) % 1.0F;
+				}
+			}
+			wasReloading = reloading;
+			float[] anchor = sampleReloadPath(reloadPhase);
+			// Blend between the normal fore-end grip and the reload loop (smooth intro/outro).
+			leftModelX = lerp(0.0F, anchor[0], reloadBlend);
+			leftModelY = lerp(-0.03F, anchor[1], reloadBlend);
+			leftModelZ = lerp(-0.72F, anchor[2], reloadBlend);
+			// The shell is carried smoothly in the left hand; it vanishes while pushed inside the receiver,
+			// occluded by the hand and the gun body.
+			if(reloadPhase >= 0.05F && reloadPhase < 0.52F && reloadBlend > 0.3F) {
+				drawShell = true;
+				shellX = leftModelX;
+				shellY = leftModelY + 0.03F;
+				shellZ = leftModelZ - 0.02F;
+			}
+		} else {
+			rightModelX = 0.02F; rightModelY = -0.28F; rightModelZ = 0.02F;
+			leftModelX = -0.02F; leftModelY = 0.36F; leftModelZ = -3.05F + (float) (cock[0] * 1.6D);
+		}
 
 		GlStateManager.pushMatrix();
 		GlStateManager.pushAttrib();
@@ -144,41 +216,70 @@ public class FirstPersonGunHandler {
 				GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
 				GlStateManager.scale(gunScale, gunScale, gunScale);
 
-				GL11.glTranslated(0, 0, recoil[0] * 2.5D);
-				// Keep the gun mostly steady: only a subtle body roll/kick instead of the old 45-degree tilt.
-				double pumpRoll = MathHelper.clamp(tilt[0] / 45.0D, 0.0D, 1.0D);
-				double pumpKick = MathHelper.clamp(tilt[2] / 30.0D, 0.0D, 1.0D);
-				GL11.glRotated(pumpKick * -1.5D, 1, 0, 0);
-				GL11.glRotated(pumpRoll * 4.0D, 0, 0, 1);
-
-				Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.sauergun_tex);
-				GlStateManager.shadeModel(GL11.GL_SMOOTH);
-
-				// Bolt/pump cycling: starts 500 ms after the shot (500-600 ms pull back, 600-700 ms return).
-				double pumpOffset = cock[0] * 1.6D;
-				GL11.glTranslated(0, 0, pumpOffset);
-				ResourceManager.sauergun.renderPart("Lever");
-				GL11.glTranslated(0, 0, -pumpOffset);
-
-				if(eject[2] > 0.001D) {
-					GL11.glTranslated(eject[2] * 10, -eject[2], 0);
-					GL11.glRotated(eject[2] * 90, -1, 0, 0);
-					ResourceManager.sauergun.renderPart("Shell");
-					GL11.glRotated(eject[2] * 90, 1, 0, 0);
-					GL11.glTranslated(-eject[2] * 10, eject[2], 0);
+				if(ks23) {
+					// Normalize KS23 model: rotate muzzle forward and put the grip at the rig origin.
+					GL11.glRotated(180, 0, 1, 0);
+					GL11.glTranslated(0, 0.14D, 0.95D);
+					GL11.glTranslated(0, 0, recoilOffset);
+					Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.ks23_tex);
+					GlStateManager.shadeModel(GL11.GL_SMOOTH);
+					ResourceManager.ks23.renderAll();
+					GlStateManager.shadeModel(GL11.GL_FLAT);
 				} else {
-					ResourceManager.sauergun.renderPart("Shell");
-				}
+					GL11.glTranslated(0, 0, recoilOffset);
+					// Keep the gun mostly steady: only a subtle body roll/kick instead of the old 45-degree tilt.
+					double pumpRoll = MathHelper.clamp(tilt[0] / 45.0D, 0.0D, 1.0D);
+					double pumpKick = MathHelper.clamp(tilt[2] / 30.0D, 0.0D, 1.0D);
+					GL11.glRotated(pumpKick * -1.5D, 1, 0, 0);
+					GL11.glRotated(pumpRoll * 4.0D, 0, 0, 1);
 
-				ResourceManager.sauergun.renderPart("Gun");
-				GlStateManager.shadeModel(GL11.GL_FLAT);
+					Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.sauergun_tex);
+					GlStateManager.shadeModel(GL11.GL_SMOOTH);
+
+					// Bolt/pump cycling: starts 500 ms after the shot (500-600 ms pull back, 600-700 ms return).
+					double pumpOffset = cock[0] * 1.6D;
+					GL11.glTranslated(0, 0, pumpOffset);
+					ResourceManager.sauergun.renderPart("Lever");
+					GL11.glTranslated(0, 0, -pumpOffset);
+
+					if(eject[2] > 0.001D) {
+						GL11.glTranslated(eject[2] * 10, -eject[2], 0);
+						GL11.glRotated(eject[2] * 90, -1, 0, 0);
+						ResourceManager.sauergun.renderPart("Shell");
+						GL11.glRotated(eject[2] * 90, 1, 0, 0);
+						GL11.glTranslated(-eject[2] * 10, eject[2], 0);
+					} else {
+						ResourceManager.sauergun.renderPart("Shell");
+					}
+
+					ResourceManager.sauergun.renderPart("Gun");
+					GlStateManager.shadeModel(GL11.GL_FLAT);
+				}
 			} finally {
 				GlStateManager.popMatrix();
 			}
 
+			// --- Reload shell (normalised gun model space, same space as the arm anchors) ---
+			if(drawShell) {
+				GlStateManager.pushMatrix();
+				try {
+					GlStateManager.translate(px, py, pz);
+					GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+					GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
+					GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
+					GlStateManager.scale(gunScale, gunScale, gunScale);
+					GL11.glTranslated(0, 0, recoilOffset);
+					drawShotgunShell(shellX, shellY, shellZ);
+				} finally {
+					GlStateManager.popMatrix();
+				}
+			}
+
 			// --- Muzzle flash ---
 			if(recoil[0] > 0.02D) {
-				drawMuzzleFlash(player, px, py, pz, yaw, pitch, roll, gunScale, (float) recoil[0]);
+				float muzzleY = ks23 ? 0.13F : 0.72F;
+				float muzzleZ = ks23 ? -1.42F : -5.05F;
+				drawMuzzleFlash(player, px, py, pz, yaw, pitch, roll, gunScale, (float) recoil[0], 0.0F, muzzleY, muzzleZ, (float) recoilOffset);
 			}
 
 			// --- Hands / arms (in gun rig space so they follow sprint/aim/recoil) ---
@@ -189,14 +290,13 @@ public class FirstPersonGunHandler {
 				GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
 				GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
 				GlStateManager.scale(gunScale, gunScale, gunScale);
-				GL11.glTranslated(0, 0, recoil[0] * 2.5D);
+				GL11.glTranslated(0, 0, recoilOffset);
 				// Undo the outer gun scale so limbs can be authored in block-space units.
 				GlStateManager.scale(1.0F / gunScale, 1.0F / gunScale, 1.0F / gunScale);
 
-				// Hand anchors in gun model space, converted to block-space relative to the rig.
-				// Right hand on the pistol grip/stock wrist, left hand under the fore-end.
-				float rightX = 0.02F * gunScale, rightY = -0.28F * gunScale, rightZ = 0.02F * gunScale;
-				float leftX = -0.02F * gunScale, leftY = 0.36F * gunScale, leftZ = (-3.05F + (float) (cock[0] * 1.6D)) * gunScale;
+				// Hand anchors in normalised gun model space, converted to block-space relative to the rig.
+				float rightX = rightModelX * gunScale, rightY = rightModelY * gunScale, rightZ = rightModelZ * gunScale;
+				float leftX = leftModelX * gunScale, leftY = leftModelY * gunScale, leftZ = leftModelZ * gunScale;
 
 				GlStateManager.enableTexture2D();
 				GlStateManager.enableLighting();
@@ -218,10 +318,11 @@ public class FirstPersonGunHandler {
 	}
 
 	private static void drawMuzzleFlash(EntityPlayer player, float px, float py, float pz,
-			float yaw, float pitch, float roll, float gunScale, float recoil) {
-		float lx = 0.0F;
-		float ly = 0.72F;
-		float lz = -5.05F;
+			float yaw, float pitch, float roll, float gunScale, float recoil,
+			float muzzleX, float muzzleY, float muzzleZ, float recoilOffset) {
+		float lx = muzzleX;
+		float ly = muzzleY;
+		float lz = muzzleZ + recoilOffset;
 		float x = lx * gunScale, y = ly * gunScale, z = lz * gunScale;
 
 		double rr = Math.toRadians(roll);
@@ -277,6 +378,128 @@ public class FirstPersonGunHandler {
 			GlStateManager.popMatrix();
 			GlStateManager.popAttrib();
 		}
+	}
+
+	private static final float[] RELOAD_TIMES = new float[] {0.00F, 0.10F, 0.34F, 0.50F, 0.62F, 0.82F};
+	private static final float[][] RELOAD_POSITIONS = new float[][] {
+			{0.35F, -0.95F, 0.15F},
+			{0.22F, -0.55F, 0.05F},
+			{0.05F, -0.16F, -0.22F},
+			{0.07F, -0.18F, -0.40F},
+			{0.05F, -0.16F, -0.22F},
+			{0.28F, -0.75F, 0.08F}
+	};
+
+	private static float[] sampleReloadPath(float phase) {
+		// Periodic Catmull-Rom spline: smooth cyclic hand motion without stopping at each keyframe.
+		int n = RELOAD_TIMES.length;
+		float p = MathHelper.clamp(phase, 0.0F, 1.0F);
+		int i = n - 1;
+		for(int k = 0; k < n; k++) {
+			if(p < RELOAD_TIMES[k]) {
+				i = (k - 1 + n) % n;
+				break;
+			}
+		}
+		int j = (i + 1) % n;
+		float t0 = RELOAD_TIMES[i];
+		float t1 = j == 0 ? RELOAD_TIMES[0] + 1.0F : RELOAD_TIMES[j];
+		if(i == n - 1 && p < RELOAD_TIMES[0]) t0 = RELOAD_TIMES[n - 1] - 1.0F;
+		float u = MathHelper.clamp((p - t0) / (t1 - t0), 0.0F, 1.0F);
+		float[] h = hermite(p, i, j, t0, t1, u);
+		return h;
+	}
+
+	private static float[] hermite(float p, int i, int j, float t0, float t1, float u) {
+		int n = RELOAD_TIMES.length;
+		int ip = (i - 1 + n) % n;
+		int jn = (j + 1) % n;
+		float ti = RELOAD_TIMES[i];
+		float tj = j == 0 ? RELOAD_TIMES[0] + 1.0F : RELOAD_TIMES[j];
+		float tPrev = i == 0 ? RELOAD_TIMES[n - 1] - 1.0F : RELOAD_TIMES[i - 1];
+		float tNext = j == n - 1 ? RELOAD_TIMES[0] + 1.0F : RELOAD_TIMES[j + 1];
+		if(j == 0) tNext = RELOAD_TIMES[1] + 1.0F;
+
+		float[] pi = RELOAD_POSITIONS[i];
+		float[] pj = RELOAD_POSITIONS[j];
+		float[] pPrev = RELOAD_POSITIONS[ip];
+		float[] pNext = RELOAD_POSITIONS[jn];
+		float dt = t1 - t0;
+		float h00 = 2.0F * u * u * u - 3.0F * u * u + 1.0F;
+		float h10 = u * u * u - 2.0F * u * u + u;
+		float h01 = -2.0F * u * u * u + 3.0F * u * u;
+		float h11 = u * u * u - u * u;
+		float[] out = new float[3];
+		for(int c = 0; c < 3; c++) {
+			float m0 = (pj[c] - pPrev[c]) / Math.max(0.001F, tj - tPrev);
+			float m1 = (pNext[c] - pi[c]) / Math.max(0.001F, tNext - ti);
+			out[c] = h00 * pi[c] + h10 * dt * m0 + h01 * pj[c] + h11 * dt * m1;
+		}
+		return out;
+	}
+
+	private static void drawShotgunShell(float x, float y, float z) {
+		float length = 0.16F;
+		float baseLength = 0.05F;
+		float radius = 0.026F;
+		float baseRadius = 0.030F;
+		int sides = 10;
+		float zFront = z - length * 0.5F;
+		float zBrass = z + length * 0.5F - baseLength;
+		float zBack = z + length * 0.5F;
+
+		GlStateManager.pushAttrib();
+		try {
+			GlStateManager.disableTexture2D();
+			GlStateManager.disableLighting();
+			GlStateManager.enableBlend();
+			GlStateManager.tryBlendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
+			GlStateManager.depthMask(true);
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.disableCull();
+
+			Tessellator tess = Tessellator.getInstance();
+			BufferBuilder buf = tess.getBuffer();
+			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+			for(int i = 0; i < sides; i++) {
+				double a0 = Math.PI * 2.0D * i / sides;
+				double a1 = Math.PI * 2.0D * (i + 1) / sides;
+				double c0 = Math.cos(a0), s0 = Math.sin(a0);
+				double c1 = Math.cos(a1), s1 = Math.sin(a1);
+				// red hull
+				addCylinderSide(buf, x, y, c0, s0, c1, s1, radius, zFront, zBrass, 190, 25, 22);
+				// brass base
+				addCylinderSide(buf, x, y, c0, s0, c1, s1, baseRadius, zBrass, zBack, 214, 168, 62);
+				// dark rim at the back
+				addCylinderSide(buf, x, y, c0, s0, c1, s1, baseRadius * 0.98F, zBack, zBack - 0.012F, 120, 90, 35);
+			}
+			// front crimp cap (dark red)
+			for(int i = 0; i < sides; i++) {
+				double a0 = Math.PI * 2.0D * i / sides;
+				double a1 = Math.PI * 2.0D * (i + 1) / sides;
+				buf.pos(x, y, zFront).color(110, 15, 12, 255).endVertex();
+				buf.pos(x + Math.cos(a1) * radius, y + Math.sin(a1) * radius, zFront).color(110, 15, 12, 255).endVertex();
+				buf.pos(x + Math.cos(a0) * radius, y + Math.sin(a0) * radius, zFront).color(110, 15, 12, 255).endVertex();
+				buf.pos(x, y, zFront).color(110, 15, 12, 255).endVertex();
+			}
+			tess.draw();
+		} finally {
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.enableCull();
+			GlStateManager.enableTexture2D();
+			GlStateManager.enableLighting();
+			GlStateManager.disableBlend();
+			GlStateManager.popAttrib();
+		}
+	}
+
+	private static void addCylinderSide(BufferBuilder buf, float x, float y,
+			double c0, double s0, double c1, double s1, float radius, float z0, float z1,
+			int r, int g, int b) {
+		buf.pos(x + c0 * radius, y + s0 * radius, z0).color(r, g, b, 255).endVertex();
+		buf.pos(x + c1 * radius, y + s1 * radius, z0).color(r, g, b, 255).endVertex();
+		buf.pos(x + c1 * radius, y + s1 * radius, z1).color(r, g, b, 255).endVertex();
+		buf.pos(x + c0 * radius, y + s0 * radius, z1).color(r, g, b, 255).endVertex();
 	}
 
 	private static ModelPlayer getPlayerModel(EntityPlayer player) {

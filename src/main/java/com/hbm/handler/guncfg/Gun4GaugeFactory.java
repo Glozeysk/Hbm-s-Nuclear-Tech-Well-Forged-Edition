@@ -65,6 +65,13 @@ public class Gun4GaugeFactory {
 		
 		config.name = "KS-23";
 		config.manufacturer = "Tulsky Oruzheiny Zavod";
+
+		config.animations.put(AnimType.CYCLE, new BusAnimation()
+				.addBus("KS23_RECOIL", new BusAnimationSequence()
+						.addKeyframe(new BusAnimationKeyframe(0.5, 0, 0, 50))
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 50))
+						)
+				);
 		
 		config.config = new ArrayList<Integer>();
 		config.config.add(BulletConfigSyncingUtil.G4_NORMAL);
