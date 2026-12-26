@@ -23,6 +23,9 @@ public class ParticleDecal extends Particle {
 	public int texIdx = -1;
 	public int rows;
 	public Shader shader;
+	public float colorR = 0.5F;
+	public float colorG = 0.1F;
+	public float colorB = 0.1F;
 	
 	public ParticleDecal(World worldIn, int dl, ResourceLocation texture, int maxAge, double posXIn, double posYIn, double posZIn) {
 		super(worldIn, posXIn, posYIn, posZIn);
@@ -39,6 +42,13 @@ public class ParticleDecal extends Particle {
 	
 	public ParticleDecal shader(Shader shader){
 		this.shader = shader;
+		return this;
+	}
+
+	public ParticleDecal color(float r, float g, float b){
+		this.colorR = r;
+		this.colorG = g;
+		this.colorB = b;
 		return this;
 	}
 	
@@ -96,7 +106,7 @@ public class ParticleDecal extends Particle {
 		GlStateManager.blendFunc(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA);
 		GlStateManager.enablePolygonOffset();
 		float fade = (float)(this.particleAge-particleMaxAge+30+partialTicks)/30F;
-		GlStateManager.color(0.5F, 0.1F, 0.1F, 1-fade);
+		GlStateManager.color(colorR, colorG, colorB, 1-fade);
 		GlStateManager.doPolygonOffset(-5, -5);
 		GL11.glCallList(displayList);
 		GlStateManager.disablePolygonOffset();

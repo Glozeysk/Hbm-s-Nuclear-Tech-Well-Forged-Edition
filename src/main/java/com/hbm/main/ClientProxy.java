@@ -214,6 +214,7 @@ import com.hbm.lib.RecoilHandler;
 import com.hbm.lib.RefStrings;
 import com.hbm.particle.ParticleBatchRenderer;
 import com.hbm.particle.ParticleCoolingTower;
+import com.hbm.particle.ParticleDecal;
 import com.hbm.particle.ParticleDigammaSmoke;
 import com.hbm.particle.ParticleExSmoke;
 import com.hbm.particle.ParticleGiblet;
@@ -413,6 +414,8 @@ import com.hbm.render.item.weapon.RenderGunB93;
 import com.hbm.render.misc.MissilePart;
 import com.hbm.render.modelrenderer.EgonBackpackRenderer;
 import com.hbm.render.tileentity.*;
+import com.hbm.render.util.BakedModelUtil;
+import com.hbm.render.util.BakedModelUtil.DecalType;
 import com.hbm.render.util.HmfModelLoader;
 import com.hbm.render.util.RenderInfoSystemLegacy;
 import com.hbm.render.util.RenderOverhead;
@@ -542,6 +545,7 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.RayTraceResult.Type;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.registry.IRegistry;
@@ -599,6 +603,7 @@ public class ClientProxy extends ServerProxy {
 		
 		MinecraftForge.EVENT_BUS.register(new ModEventHandlerClient());
 		MinecraftForge.EVENT_BUS.register(new ArmorFirstPersonHandler());
+		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.FirstPersonGunHandler());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.misc.ArmorChargeHudRenderer());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.world.MultiblockPlacementPreviewRenderer());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.render.world.ConveyorScannerPreviewRenderer());
@@ -2045,6 +2050,72 @@ public class ClientProxy extends ServerProxy {
 			return;
 		}
 		
+		if("hardLandingSplatter".equals(type)) {
+			double width = Math.max(0.6D, data.getDouble("width"));
+			double height = Math.max(0.6D, data.getDouble("height"));
+			double radius = Math.max(1.3D, width * 1.5D + 0.4D);
+
+			// Large flesh and blood puddle decals on the ground.
+			RayTraceResult ground = world.rayTraceBlocks(new Vec3d(x, y + height, z), new Vec3d(x, y - 4.0D, z), false, true, false);
+			if(ground != null && ground.typeOfHit == RayTraceResult.Type.BLOCK && ground.hitVec != null) {
+				Vec3d hit = ground.hitVec;
+				for(int i = 0; i < 16; i++) {
+					double angle = rand.nextDouble() * Math.PI * 2.0D;
+					double dist = i < 4 ? rand.nextDouble() * radius * 0.35D : radius * (0.25D + rand.nextDouble() * 0.75D);
+					double px = hit.x + Math.cos(angle) * dist;
+					double pz = hit.z + Math.sin(angle) * dist;
+					RayTraceResult r = world.rayTraceBlocks(new Vec3d(px, hit.y + 1.0D, pz), new Vec3d(px, hit.y - 2.0D, pz), false, true, false);
+					if(r == null || r.typeOfHit != RayTraceResult.Type.BLOCK || r.hitVec == null) continue;
+					Vec3d normal = new Vec3d(r.sideHit.getDirectionVec()).scale(-1.0D);
+					float scale = i < 4 ? (float) (0.5D + rand.nextDouble() * 0.55D) : (float) (0.22D + rand.nextDouble() * 0.48D);
+					int[] dl = BakedModelUtil.generateDecalMesh(world, normal, scale, (float) r.hitVec.x, (float) r.hitVec.y, (float) r.hitVec.z, DecalType.REGULAR);
+					if(dl[0] == -1) continue;
+					ResourceLocation tex;
+					float cr, cg, cb;
+					if(i < 5) {
+						tex = ResourceManager.gore_generic;
+						cr = 0.72F; cg = 0.20F; cb = 0.13F;
+					} else {
+						tex = ResourceManager.blood_decals[rand.nextInt(ResourceManager.blood_decals.length)];
+						cr = 0.58F; cg = 0.03F; cb = 0.03F;
+					}
+					double ox = r.hitVec.x - normal.x * 0.002D;
+					double oy = r.hitVec.y - normal.y * 0.002D;
+					double oz = r.hitVec.z - normal.z * 0.002D;
+					Minecraft.getMinecraft().effectRenderer.addEffect(
+							new ParticleDecal(world, dl[0], tex, 600 + rand.nextInt(300), ox, oy, oz).color(cr, cg, cb));
+				}
+			}
+
+			// Blood fountain burst.
+			int count = Math.min(180, 70 + (int) (width * height * 45.0D));
+			for(int i = 0; i < count; i++) {
+				Particle fx = new ParticleBlockDust.Factory().createParticle(-1, world,
+						x + (rand.nextDouble() - 0.5D) * width,
+						y + 0.15D + rand.nextDouble() * Math.max(0.25D, height * 0.35D),
+						z + (rand.nextDouble() - 0.5D) * width,
+						rand.nextGaussian() * 0.14D, 0.12D + rand.nextDouble() * 0.32D, rand.nextGaussian() * 0.14D,
+						Block.getStateId(Blocks.REDSTONE_BLOCK.getDefaultState()));
+				HbmParticleUtility.setMaxAge(fx, 25 + rand.nextInt(25));
+				Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+			}
+
+			// Flattened meat chunks splashing outward, mostly staying close to the ground.
+			for(int i = 0; i < 22; i++) {
+				double angle = rand.nextDouble() * Math.PI * 2.0D;
+				double speed = 0.04D + rand.nextDouble() * 0.20D;
+				ParticleGiblet g = new ParticleGiblet(world,
+						x + (rand.nextDouble() - 0.5D) * width,
+						y + 0.08D + rand.nextDouble() * 0.18D,
+						z + (rand.nextDouble() - 0.5D) * width,
+						Math.cos(angle) * speed,
+						0.02D + rand.nextDouble() * 0.10D,
+						Math.sin(angle) * speed);
+				Minecraft.getMinecraft().effectRenderer.addEffect(g);
+			}
+			return;
+		}
+
 		if("giblets".equals(type)) {
 			int ent = data.getInteger("ent");
 			this.vanish(ent);

@@ -15,11 +15,13 @@ import com.hbm.config.PotionConfig;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.main.ClientProxy;
 import com.hbm.packet.KeybindPacket;
+import com.hbm.packet.AuxParticlePacketNT;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.render.ArmorOverlayRenderer;
 import com.hbm.render.RenderHelper;
 import com.hbm.render.amlfrom1710.Vec3;
 import com.hbm.render.model.ModelHelmetFSB;
+import com.hbm.handler.threading.PacketThreading;
 import com.hbm.util.I18nUtil;
 
 import net.minecraft.block.material.Material;
@@ -38,6 +40,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.init.MobEffects;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -57,6 +60,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 
 public class ArmorFSB extends ItemArmor {
 
@@ -345,7 +349,11 @@ public class ArmorFSB extends ItemArmor {
 						e.motionY += 0.1D * intensity;
 						e.motionZ += vec.zCoord * intensity * -2;
 
-						e.attackEntityFrom(DamageSource.causeIndirectDamage(e, entity).setDamageBypassesArmor(), (float) (intensity * 10));
+						boolean wasAlive = e instanceof EntityLivingBase && ((EntityLivingBase) e).isEntityAlive();
+						boolean damaged = e.attackEntityFrom(DamageSource.causeIndirectDamage(e, entity).setDamageBypassesArmor(), (float) (intensity * 20));
+						if(damaged && wasAlive && e instanceof EntityLivingBase && !((EntityLivingBase) e).isEntityAlive() && !e.world.isRemote) {
+							spawnHardLandingGore((EntityLivingBase) e);
+						}
 					}
 				}
 			}
@@ -356,6 +364,17 @@ public class ArmorFSB extends ItemArmor {
 		}
 	}
 	
+	private static void spawnHardLandingGore(EntityLivingBase victim) {
+		NBTTagCompound data = new NBTTagCompound();
+		data.setString("type", "hardLandingSplatter");
+		data.setDouble("width", Math.max(0.6D, victim.width));
+		data.setDouble("height", Math.max(0.6D, victim.height));
+		PacketThreading.createAllAroundThreadedPacket(
+				new AuxParticlePacketNT(data, victim.posX, victim.posY, victim.posZ),
+				new TargetPoint(victim.dimension, victim.posX, victim.posY, victim.posZ, 64));
+		victim.world.playSound(null, victim.posX, victim.posY, victim.posZ, HBMSoundHandler.mob_gib, SoundCategory.HOSTILE, 1.5F, 0.85F + victim.world.rand.nextFloat() * 0.3F);
+	}
+
 	@SideOnly(Side.CLIENT)
 	public void updateClient(ItemStack stack, ArmorFSB fsbarmor, World world, Entity entity, int slot, boolean selected){
 		if(fsbarmor.flashlightPosition != null){
