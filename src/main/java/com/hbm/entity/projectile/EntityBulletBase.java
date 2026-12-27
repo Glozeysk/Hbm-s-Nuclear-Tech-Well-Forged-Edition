@@ -511,8 +511,33 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		}
 	}
 
+	private boolean canOpenSecretShaft() {
+		if (config == null) {
+			return false;
+		}
+		if (config.explosive > 0 || config.nuke > 0 || config.rainbow > 0 || config.shrapnel > 0 || config.jolt > 0 || config.emp > 0 || config.chlorine > 0 || config.incendiary > 0) {
+			return false;
+		}
+		if (config.bImpact != null) {
+			return false;
+		}
+		switch (config.style) {
+			case BulletConfiguration.STYLE_ROCKET:
+			case BulletConfiguration.STYLE_NUKE:
+			case BulletConfiguration.STYLE_MIRV:
+			case BulletConfiguration.STYLE_GRENADE:
+			case BulletConfiguration.STYLE_METEOR:
+			case BulletConfiguration.STYLE_ORB:
+			case BulletConfiguration.STYLE_BF:
+				return false;
+			default:
+				return true;
+		}
+	}
+
 	// for when a bullet dies by hitting a block
 	private void onBlockImpact(BlockPos pos, RayTraceResult hit) {
+		boolean canOpenShaft = this.canOpenSecretShaft();
 		if(config.bImpact != null)
 			config.bImpact.behaveBlockHit(this, pos.getX(), pos.getY(), pos.getZ());
 		if(!world.isRemote){
@@ -521,7 +546,7 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		
 		IBlockState blockstate = world.getBlockState(pos);
 		Block block = blockstate.getBlock();
-		if (!world.isRemote && hit.typeOfHit == Type.BLOCK && hit.sideHit != null && block == ModBlocks.brick_red && blockstate.getValue(BlockRedBrick.SECRET)) {
+		if (!world.isRemote && canOpenShaft && hit.typeOfHit == Type.BLOCK && hit.sideHit != null && block == ModBlocks.brick_red && blockstate.getValue(BlockRedBrick.SECRET)) {
 			BlockRedBrick.buildShaft(world, pos, hit.sideHit.getOpposite());
 		}
 		

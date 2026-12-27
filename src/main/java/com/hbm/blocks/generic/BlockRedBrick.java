@@ -108,15 +108,17 @@ public class BlockRedBrick extends Block {
 		world.destroyBlock(new BlockPos(x - dir.getXOffset() * 4, y + vOff - 1, z - dir.getZOffset() * 4), false);
 		world.destroyBlock(new BlockPos(x - dir.getXOffset() * 4, y + vOff, z - dir.getZOffset() * 4), false);
 
-		BlockPos pedPos = new BlockPos(x, y + 1, z);
-		world.setBlockState(pedPos, ModBlocks.pedestal.getDefaultState().withProperty(BlockPedestal.SHAFT, true), 3);
-		TileEntity te = world.getTileEntity(pedPos);
-		if (te instanceof TileEntityPedestal) {
-			TileEntityPedestal pedestal = (TileEntityPedestal) te;
-			pedestal.item = ItemPoolsRedRoom.getStack(ItemPoolsRedRoom.TEMPORARY_GLUNCH_BEYOND_BLACK_ROOM_ITEM_POOL, world.rand);
-			pedestal.markDirty();
-			IBlockState state = world.getBlockState(pedPos);
-			world.notifyBlockUpdate(pedPos, state, state, 3);
+		if (ItemPoolsRedRoom.TEMPORARY_GLUNCH_BEYOND_BLACK_ROOM_ITEM_POOL != null && ItemPoolsRedRoom.TEMPORARY_GLUNCH_BEYOND_BLACK_ROOM_ITEM_POOL.length > 0) {
+			BlockPos pedPos = new BlockPos(x, y + 1, z);
+			world.setBlockState(pedPos, ModBlocks.pedestal.getDefaultState().withProperty(BlockPedestal.SHAFT, true), 3);
+			TileEntity te = world.getTileEntity(pedPos);
+			if (te instanceof TileEntityPedestal) {
+				TileEntityPedestal pedestal = (TileEntityPedestal) te;
+				pedestal.item = ItemPoolsRedRoom.getStack(ItemPoolsRedRoom.TEMPORARY_GLUNCH_BEYOND_BLACK_ROOM_ITEM_POOL, world.rand);
+				pedestal.markDirty();
+				IBlockState state = world.getBlockState(pedPos);
+				world.notifyBlockUpdate(pedPos, state, state, 3);
+			}
 		}
 	}
 

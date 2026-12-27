@@ -68,7 +68,7 @@ public class BlockKeyhole extends Block {
 				int x = pos.getX();
 				int y = pos.getY();
 				int z = pos.getZ();
-				generateRoom(world, x - facing.getXOffset() * 4, y - 2, z - facing.getZOffset() * 4);
+				generateRoom(world, x - facing.getXOffset() * 4, y - 2, z - facing.getZOffset() * 4, facing);
 				ItemModDoor.placeDoor(world, pos.down(), facing.getOpposite(), ModBlocks.door_red, false);
 				world.playSound(null, player.posX, player.posY, player.posZ, HBMSoundHandler.lockOpen, SoundCategory.BLOCKS, 1.0F, 1.0F);
 				AdvancementManager.grantAchievement(player, AdvancementManager.achRedRoom);
@@ -84,7 +84,7 @@ public class BlockKeyhole extends Block {
 		return false;
 	}
 
-	protected static void generateRoom(World world, int x, int y, int z) {
+	protected static void generateRoom(World world, int x, int y, int z, EnumFacing entrance) {
 		int size = 9;
 		int height = 5;
 		int width = size / 2;
@@ -126,13 +126,21 @@ public class BlockKeyhole extends Block {
 			}
 		}
 
-		if (world.rand.nextInt(1) == 0) {
-			int r = world.rand.nextInt(4);
-			if (r == 0) world.setBlockState(new BlockPos(x + width, y + 2, z), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.WEST), 3);
-			if (r == 1) world.setBlockState(new BlockPos(x - width, y + 2, z), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.EAST), 3);
-			if (r == 2) world.setBlockState(new BlockPos(x, y + 2, z + width), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.NORTH), 3);
-			if (r == 3) world.setBlockState(new BlockPos(x, y + 2, z - width), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.SOUTH), 3);
+		int entranceIndex;
+		switch (entrance) {
+			case EAST: entranceIndex = 0; break;
+			case WEST: entranceIndex = 1; break;
+			case SOUTH: entranceIndex = 2; break;
+			case NORTH: entranceIndex = 3; break;
+			default: entranceIndex = -1; break;
 		}
+
+		int r = world.rand.nextInt(entranceIndex >= 0 ? 3 : 4);
+		if (entranceIndex >= 0 && r >= entranceIndex) r++;
+		if (r == 0) world.setBlockState(new BlockPos(x + width, y + 2, z), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.WEST), 3);
+		if (r == 1) world.setBlockState(new BlockPos(x - width, y + 2, z), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.EAST), 3);
+		if (r == 2) world.setBlockState(new BlockPos(x, y + 2, z + width), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.NORTH), 3);
+		if (r == 3) world.setBlockState(new BlockPos(x, y + 2, z - width), ModBlocks.stone_keyhole_meta.getDefaultState().withProperty(BlockRedBrickKeyhole.FACING, EnumFacing.SOUTH), 3);
 
 		for (int i = -width + 1; i <= width - 1; i++) {
 			for (int j = -width + 1; j <= width - 1; j++) {
@@ -246,6 +254,9 @@ public class BlockKeyhole extends Block {
 	}
 
 	public static void spawnPedestalItem(World world, BlockPos pos) {
+		if (ItemPoolsRedRoom.POOL_RED_PEDESTAL == null || ItemPoolsRedRoom.POOL_RED_PEDESTAL.length == 0) {
+			return;
+		}
 		world.setBlockState(pos, ModBlocks.pedestal.getDefaultState(), 3);
 		TileEntity te = world.getTileEntity(pos);
 		if (te instanceof TileEntityPedestal) {

@@ -168,6 +168,9 @@ public class BlockRedBrickKeyhole extends Block {
 	}
 
 	public static void spawnPedestalItem(World world, BlockPos pos, WeightedRandomChestContentFrom1710[] pool) {
+		if (pool == null || pool.length == 0) {
+			return;
+		}
 		world.setBlockState(pos, ModBlocks.pedestal.getDefaultState(), 3);
 		TileEntity te = world.getTileEntity(pos);
 		if (te instanceof TileEntityPedestal) {
@@ -181,7 +184,8 @@ public class BlockRedBrickKeyhole extends Block {
 
 	@Override
 	public IBlockState getStateFromMeta(int meta) {
-		return this.getDefaultState().withProperty(FACING, EnumFacing.byIndex(meta));
+		EnumFacing facing = meta >= 0 && meta < EnumFacing.values().length ? EnumFacing.byIndex(meta) : null;
+		return this.getDefaultState().withProperty(FACING, facing != null ? facing : EnumFacing.NORTH);
 	}
 
 	@Override
