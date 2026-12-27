@@ -45,10 +45,10 @@ public class HbmJeiRegistryPlugin implements IRecipeRegistryPlugin {
 								return true;
 						}
 						return false;
-					}).map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()))).collect(Collectors.toList());
+					}).map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()), AssemblerRecipes.fluidInputs.get(recipe.getKey()))).collect(Collectors.toList());
 					return list;
 				} else if(focus.getMode() == Mode.OUTPUT) {
-					return (List<T>) AssemblerRecipes.recipes.entrySet().stream().filter(recipe -> (new ComparableStack(recipe.getKey().toStack()).matchesRecipe(stack, true))).map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()))).collect(Collectors.toList());
+					return (List<T>) AssemblerRecipes.recipes.entrySet().stream().filter(recipe -> (new ComparableStack(recipe.getKey().toStack()).matchesRecipe(stack, true))).map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()), AssemblerRecipes.fluidInputs.get(recipe.getKey()))).collect(Collectors.toList());
 				}
 			}
 		}
@@ -60,7 +60,7 @@ public class HbmJeiRegistryPlugin implements IRecipeRegistryPlugin {
 	public <T extends IRecipeWrapper> List<T> getRecipeWrappers(IRecipeCategory<T> recipeCategory) {
 		if(recipeCategory.getUid().equals(JEIConfig.ASSEMBLY)) {
 			
-			return (List<T>) AssemblerRecipes.recipes.entrySet().stream().map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()))).collect(Collectors.toList());
+			return (List<T>) AssemblerRecipes.recipes.entrySet().stream().map(recipe -> new AssemblerRecipeWrapper(recipe.getKey().toStack(), recipe.getValue(), AssemblerRecipes.time.get(recipe.getKey()), AssemblerRecipes.fluidInputs.get(recipe.getKey()))).collect(Collectors.toList());
 		} else {
 			return Collections.emptyList();
 		}

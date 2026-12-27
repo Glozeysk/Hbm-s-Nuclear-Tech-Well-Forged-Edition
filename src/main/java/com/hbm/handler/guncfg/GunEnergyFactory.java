@@ -122,14 +122,15 @@ public class GunEnergyFactory {
 		config.roundsPerCycle = 1;
 		config.gunMode = GunConfiguration.MODE_NORMAL;
 		config.firingMode = GunConfiguration.FIRE_AUTO;
-		config.reloadDuration = 20;
+		config.reloadDuration = 40;
 		config.reloadSoundEnd = false;
 		config.firingDuration = 0;
 		config.ammoCap = 100;
-		config.durability = 1000;
+		config.durability = 3000;
 		config.reloadType = GunConfiguration.RELOAD_FULL;
 		config.allowsInfinity = true;
 		config.crosshair = Crosshair.L_CIRCLE;
+		config.hasSights = true;
 		config.firingSound = HBMSoundHandler.flamethrowerShoot;
 		config.reloadSound = HBMSoundHandler.flamerReload;
 

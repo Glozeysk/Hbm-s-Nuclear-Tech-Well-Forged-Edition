@@ -548,14 +548,20 @@ public class JeiRecipes {
 		ItemStack output;
 		List<List<ItemStack>> inputs;
 		int time;
+		FluidStack[] fluids;
 
-		public AssemblerRecipeWrapper(ItemStack output, AStack[] inputs, int time) {
+		public AssemblerRecipeWrapper(ItemStack output, AStack[] inputs, int time, FluidStack[] fluids) {
 			this.output = output;
 			List<List<ItemStack>> list = new ArrayList<>(inputs.length);
 			for(AStack s : inputs)
 				list.add(s.getStackList());
 			this.inputs = list;
 			this.time = time;
+			this.fluids = fluids;
+		}
+
+		public AssemblerRecipeWrapper(ItemStack output, AStack[] inputs, int time) {
+			this(output, inputs, time, AssemblerRecipes.fluidInputs.get(new ComparableStack(output)));
 		}
 
 		@Override
@@ -564,9 +570,6 @@ public class JeiRecipes {
 
 			while(in.size() < 14)
 				in.add(Arrays.asList(ItemStack.EMPTY));
-
-			ComparableStack comp = new ComparableStack(output);
-			FluidStack[] fluids = AssemblerRecipes.fluidInputs.get(comp);
 
 			if(fluids != null && fluids.length > 0 && fluids[0] != null) {
 				in.set(13, Arrays.asList(ItemFluidIcon.getStackWithQuantity(fluids[0].getFluid(), fluids[0].amount)));
@@ -579,8 +582,6 @@ public class JeiRecipes {
 		@Override
 		public List<String> getTooltipStrings(int mouseX, int mouseY) {
 			if(mouseX >= 102 && mouseX < 118 && mouseY >= 37 && mouseY < 53) {
-				ComparableStack comp = new ComparableStack(output);
-				FluidStack[] fluids = AssemblerRecipes.fluidInputs.get(comp);
 				if(fluids != null && fluids.length > 0 && fluids[0] != null) {
 					ItemStack fluidStack = ItemFluidIcon.getStackWithQuantity(fluids[0].getFluid(), fluids[0].amount);
 					if(!fluidStack.isEmpty()) {
@@ -1208,6 +1209,11 @@ public class JeiRecipes {
 		if(fluidEquivalences != null)
 			return fluidEquivalences;
 		fluidEquivalences = new ArrayList<FluidRecipe>();
+
+		fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.diesel, 1000), new ItemStack(ModItems.ammo_fuel)));
+		fluidEquivalences.add(new FluidRecipeInverse(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.diesel, 1000), new ItemStack(ModItems.ammo_fuel)));
+		fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.napalm, 1000), new ItemStack(ModItems.ammo_fuel_napalm)));
+		fluidEquivalences.add(new FluidRecipeInverse(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.napalm, 1000), new ItemStack(ModItems.ammo_fuel_napalm)));
 
 		for(Fluid f : FluidRegistry.getRegisteredFluids().values()){
 			fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStack(f), ItemFluidTank.getFullTank(f)));

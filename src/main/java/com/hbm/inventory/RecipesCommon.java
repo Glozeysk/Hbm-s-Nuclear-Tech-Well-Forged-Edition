@@ -229,6 +229,8 @@ public class RecipesCommon {
 				return false;
 			if (!(obj instanceof ComparableStack))
 				return false;
+			if(obj instanceof RecipeOutputStack && !(this instanceof RecipeOutputStack))
+				return false;
 			ComparableStack other = (ComparableStack) obj;
 			if (item == null) {
 				if (other.item != null)
@@ -301,6 +303,45 @@ public class RecipesCommon {
 		}
 	}
 	
+	/**
+	 * Recipe-map key for an output that already has another recipe with the same item stack.
+	 * Only used by the assembler, where one output stack can be produced by several recipes
+	 * using different fluids. The variant number keeps the map keys unique while toStack()
+	 * still returns the plain output stack.
+	 */
+	public static class RecipeOutputStack extends ComparableStack {
+
+		public final int variant;
+
+		public RecipeOutputStack(ItemStack stack, int variant) {
+			super(stack);
+			this.variant = variant;
+		}
+
+		@Override
+		public AStack copy() {
+			return new RecipeOutputStack(new ItemStack(item, stacksize, meta), variant);
+		}
+
+		@Override
+		public int hashCode() {
+			return super.hashCode() * 31 + variant;
+		}
+
+		@Override
+		public boolean equals(Object obj) {
+			if(!(obj instanceof RecipeOutputStack))
+				return false;
+			RecipeOutputStack other = (RecipeOutputStack) obj;
+			return variant == other.variant && super.equals(obj);
+		}
+
+		@Override
+		public String toString() {
+			return super.toString() + " [variant " + variant + "]";
+		}
+	}
+
 	public static class NbtComparableStack extends ComparableStack {
 		ItemStack stack;
 		public NbtComparableStack(ItemStack stack) {

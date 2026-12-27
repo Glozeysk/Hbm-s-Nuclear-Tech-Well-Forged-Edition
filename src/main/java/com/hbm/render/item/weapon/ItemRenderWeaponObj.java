@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.ModItems;
+import com.hbm.items.weapon.ItemGunBase;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.TEISRBase;
@@ -193,9 +194,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 		}
 
 		if(item.getItem() == ModItems.gun_flamer) {
-			GlStateManager.shadeModel(GL11.GL_SMOOTH);
-			ResourceManager.flamer.renderAll();
-			GlStateManager.shadeModel(GL11.GL_FLAT);
+			renderFlamerModel(item);
 		}
 
 		if(item.getItem() == ModItems.gun_flechette) {
@@ -206,6 +205,33 @@ public class ItemRenderWeaponObj extends TEISRBase {
 
 		GlStateManager.enableCull();
 		GL11.glPushMatrix();
+	}
+
+	public static void renderFlamerModel(ItemStack item) {
+		GlStateManager.shadeModel(GL11.GL_SMOOTH);
+		Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.flamer_tex);
+		ResourceManager.flamer.renderOnly("Body");
+		if(ItemGunBase.getMag(item) > 0 || ItemGunBase.hasFlamerTank(item)) {
+			Minecraft.getMinecraft().renderEngine.bindTexture(ItemGunBase.getMag(item) > 0 ? getFlamerTankTexture(item) : ResourceManager.flamer_tank_empty);
+			ResourceManager.flamer.renderPart("Tank");
+			Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.flamer_tex);
+			ResourceManager.flamer.renderPart("TankCap");
+		}
+		GlStateManager.shadeModel(GL11.GL_FLAT);
+	}
+
+	public static net.minecraft.util.ResourceLocation getFlamerTankTexture(ItemStack stack) {
+		return getFlamerTankTexture(ItemGunBase.getMagType(stack));
+	}
+
+	public static net.minecraft.util.ResourceLocation getFlamerTankTexture(int magType) {
+		switch(magType) {
+		case 1: return ResourceManager.flamer_tank_napalm;
+		case 2: return ResourceManager.flamer_tank_phosphorus;
+		case 3: return ResourceManager.flamer_tank_vaporizer;
+		case 4: return ResourceManager.flamer_tank_gas;
+		default: return ResourceManager.flamer_tank_fuel;
+		}
 	}
 
 	public void renderFlechette() {

@@ -16,6 +16,7 @@ import com.hbm.handler.HbmKeybinds;
 import com.hbm.interfaces.IHoldableWeapon;
 import com.hbm.interfaces.IItemHUD;
 import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemSimpleConsumable;
 import com.hbm.lib.Library;
 import com.hbm.packet.AuxParticlePacketNT;
 import com.hbm.packet.GunAnimationPacket;
@@ -134,7 +135,8 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 			
 			if(mainConfig.reloadType != GunConfiguration.RELOAD_NONE || (altConfig != null && altConfig.reloadType != 0)) {
 				
-				if((HbmKeybinds.reloadKey.isKeyDown() && (getMag(stack) < mainConfig.ammoCap || (mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0)))) {
+				boolean flamerReloadAllowed = stack.getItem() != ModItems.gun_flamer || (getMag(stack) == 0 && canReload(stack, world, entity));
+				if((HbmKeybinds.reloadKey.isKeyDown() && flamerReloadAllowed && (getMag(stack) < mainConfig.ammoCap || (mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0)))) {
 					PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 2, hand));
 					setIsReloading(stack, true);
 					resetReloadCycle(stack);
@@ -333,6 +335,8 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 
 		if(getReloadCycle(stack) < 0) {
 
+			boolean swappingEmptyFlamerTank = stack.getItem() == ModItems.gun_flamer && getMag(stack) == 0 && hasFlamerTank(stack);
+
 			if(getMag(stack) == 0)
 				resetAmmoType(stack, world, player);
 
@@ -367,6 +371,12 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 			}
 			
 			if(loadCount > 0){
+				if(stack.getItem() == ModItems.gun_flamer) {
+					setFlamerTank(stack, true);
+					if(swappingEmptyFlamerTank) {
+						ItemSimpleConsumable.tryAddItem(player, new ItemStack(ModItems.ammo_fuel_empty));
+					}
+				}
 				onAmmoLoad(world, player, stack, loadCount, hand);
 			}
 
@@ -402,6 +412,9 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		
 		if(getMag(stack) == mainConfig.ammoCap)
 			return;
+
+		if(stack.getItem() == ModItems.gun_flamer && getMag(stack) > 0)
+			return;
 		
 		if(getIsReloading(stack))
 			return;
@@ -416,6 +429,9 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 	}
 
 	public boolean canReload(ItemStack stack, World world, EntityPlayer player) {
+
+		if(stack.getItem() == ModItems.gun_flamer && getMag(stack) > 0)
+			return false;
 
 		if(getMag(stack) == 0) {
 
@@ -438,18 +454,24 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return false;
 	}
 
+	// returns the index of the ammo type that would be loaded from the player's inventory, or -1 if none
+	public int findAmmoTypeForReload(EntityPlayer player) {
+		for(Integer config : mainConfig.config) {
+			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
+			if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
+				return mainConfig.config.indexOf(config);
+			}
+		}
+		return -1;
+	}
+
 	// searches the player's inv for next fitting ammo type and changes the
 	// gun's mag
 	protected void resetAmmoType(ItemStack stack, World world, EntityPlayer player) {
 
-		for(Integer config : mainConfig.config) {
-
-			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
-
-			if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
-				setMagType(stack, mainConfig.config.indexOf(config));
-				break;
-			}
+		int type = findAmmoTypeForReload(player);
+		if(type >= 0) {
+			setMagType(stack, type);
 		}
 	}
 
@@ -571,7 +593,12 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 			return;
 
 		if(config.reloadType != GunConfiguration.RELOAD_NONE) {
-			setMag(stack, getMag(stack) - 1);
+			int newMag = getMag(stack) - 1;
+			setMag(stack, newMag);
+			if(stack.getItem() == ModItems.gun_flamer && newMag <= 0) {
+				// The spent tank stays in the flamethrower until it is swapped during reload.
+				setFlamerTank(stack, true);
+			}
 		} else {
 			Library.consumeInventoryItem(player.inventory, getBeltType(player, stack, main));
 		}
@@ -664,6 +691,15 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 
 	public static int getMag(ItemStack stack) {
 		return readNBT(stack, "magazine");
+	}
+
+	/// flamethrower tank state: true once a fuel tank has been loaded, stays true while the empty tank is still in the gun
+	public static boolean hasFlamerTank(ItemStack stack) {
+		return readNBT(stack, "flamerTank") > 0;
+	}
+
+	public static void setFlamerTank(ItemStack stack, boolean present) {
+		writeNBT(stack, "flamerTank", present ? 1 : 0);
 	}
 
 	/// magazine type (int specified by index in bullet config list) ///

@@ -1,5 +1,9 @@
 package com.hbm.items.weapon;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector4f;
 
@@ -8,6 +12,7 @@ import com.hbm.animloader.AnimationWrapper.EndType;
 import com.hbm.entity.projectile.EntityBulletBase;
 import com.hbm.handler.BulletConfiguration;
 import com.hbm.handler.GunConfiguration;
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.handler.HbmShaderManager2;
 import com.hbm.main.MainRegistry;
 import com.hbm.main.ResourceManager;
@@ -30,11 +35,9 @@ import net.minecraft.client.renderer.GlStateManager.DestFactor;
 import net.minecraft.client.renderer.GlStateManager.SourceFactor;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
@@ -97,7 +100,7 @@ public class ItemGunJShotty extends ItemGunBase {
 			float partialTicks = e.getPartialTicks();
 			Vec3d start = new Vec3d(-0.28, -0.1, 2).rotatePitch(-(float) Math.toRadians(player.rotationPitch)).rotateYaw(-(float) Math.toRadians(player.rotationYaw)).add(player.getPositionEyes(partialTicks));
 			Vec3d direction = player.getLook(partialTicks);
-			if(getFlashlightActive(player.getHeldItemMainhand())){
+			if(isFlashlightActive(player)){
 				if(ItemRenderJShotgun.firstPersonFlashlightPos != null && player == Minecraft.getMinecraft().player && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0){
 					Vec3d world = RenderHelper.unproject_world(HbmShaderManager2.inv_ViewProjectionMatrix, ItemRenderJShotgun.firstPersonFlashlightPos[0], ItemRenderJShotgun.firstPersonFlashlightPos[1], 1);
 					Vec3d eyePos = player.getPositionEyes(partialTicks);
@@ -121,10 +124,18 @@ public class ItemGunJShotty extends ItemGunBase {
 	
 	@Override
 	public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn) {
-		ItemStack stack = playerIn.getHeldItem(handIn);
-		setFlashlightActive(stack, !getFlashlightActive(stack));
-		worldIn.playSound(null, playerIn.posX, playerIn.posY, playerIn.posZ, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.PLAYERS, 1, 1);
+		if(worldIn.isRemote) {
+			onClientRightClick(playerIn);
+		}
 		return super.onItemRightClick(worldIn, playerIn, handIn);
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static void onClientRightClick(EntityPlayer player) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc.player == player && mc.gameSettings.keyBindUseItem.isPressed()) {
+			toggleFlashlight(player);
+		}
 	}
 	
 	@Override
@@ -133,6 +144,9 @@ public class ItemGunJShotty extends ItemGunBase {
 		super.renderHUD(event, type, player, stack, hand);
 		if(type == ElementType.CROSSHAIRS){
 			event.setCanceled(true);
+			if(HbmKeybinds.isGunAiming(player)) {
+				return;
+			}
 			ScaledResolution res = event.getResolution();
 			float x = res.getScaledWidth()/2;
 			float y = res.getScaledHeight()/2;
@@ -152,12 +166,16 @@ public class ItemGunJShotty extends ItemGunBase {
 			Minecraft.getMinecraft().renderEngine.bindTexture(Gui.ICONS);
 		}
 	}
-	
-	public static void setFlashlightActive(ItemStack stack, boolean b) {
-		writeNBT(stack, "flashlightActive", b ? 1 : 0);
+
+	private static final Map<UUID, Boolean> flashlightStates = new HashMap<>();
+
+	public static boolean isFlashlightActive(EntityPlayer player) {
+		return player != null && Boolean.TRUE.equals(flashlightStates.get(player.getUniqueID()));
 	}
 
-	public static boolean getFlashlightActive(ItemStack stack) {
-		return readNBT(stack, "flashlightActive") == 1;
+	private static void toggleFlashlight(EntityPlayer player) {
+		if(player == null) return;
+		UUID id = player.getUniqueID();
+		flashlightStates.put(id, !Boolean.TRUE.equals(flashlightStates.get(id)));
 	}
 }

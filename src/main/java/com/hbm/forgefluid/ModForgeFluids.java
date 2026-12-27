@@ -471,6 +471,11 @@ public class ModForgeFluids {
 			.trait(FluidTrait.COMBUSTION_TU, 907)
 			.fuel(FuelGrade.HIGH, 2_260_000)
 			.build();
+	public static Fluid napalm = HbmFluid.builder("napalm")
+			.props(2, 4, 1, EnumSymbol.NONE)
+			.trait(FluidTrait.COMBUSTION_TU, 200)
+			.canister("canister_napalm")
+			.build();
 	public static Fluid experience = HbmFluid.builder("experience")
 			.props(0, 0, 0, EnumSymbol.NONE).dfc(1.1F)
 			.build();
@@ -621,6 +626,7 @@ public class ModForgeFluids {
 		wastefluid = FluidRegistry.getFluid("wastefluid");
 		wastegas = FluidRegistry.getFluid("wastegas");
 		gasoline = FluidRegistry.getFluid("gasoline");
+		napalm = FluidRegistry.getFluid("napalm");
 		experience = FluidRegistry.getFluid("experience");
 
 		toxic_fluid = FluidRegistry.getFluid("toxic_fluid");

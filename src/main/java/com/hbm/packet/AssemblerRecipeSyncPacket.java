@@ -216,9 +216,7 @@ public class AssemblerRecipeSyncPacket implements IMessage {
 				AssemblerRecipes.hidden = m.hidden;
 				
 				for(AssemblerRecipe r : m.recipes){
-					AssemblerRecipes.recipes.put(r.out, r.in);
-					AssemblerRecipes.time.put(r.out, r.time);
-					AssemblerRecipes.recipeList.add(r.out);
+					AssemblerRecipes.addSyncedRecipe(r.out, r.in, r.time);
 				}
 			});
 			return null;

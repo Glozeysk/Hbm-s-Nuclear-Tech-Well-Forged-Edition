@@ -8,6 +8,7 @@ import com.hbm.inventory.RecipesCommon.AStack;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.RecipesCommon.NbtComparableStack;
 import com.hbm.inventory.RecipesCommon.OreDictStack;
+import com.hbm.inventory.RecipesCommon.RecipeOutputStack;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemAssemblyTemplate;
 import com.hbm.items.machine.ItemFluidTank;
@@ -101,12 +102,9 @@ public class AssemblerRecipes {
 			int i = ItemAssemblyTemplate.getRecipeIndex(stack);
 
 			if(i >= 0 && i < recipeList.size()) {
-				ItemStack out = recipeList.get(i).toStack();
-
-				if(out != null) {
-					ComparableStack comp = new ComparableStack(out);
-					AStack[] ret = recipes.get(comp);
-					return Arrays.asList(ret);
+				ComparableStack key = recipeList.get(i);
+				if(key != null && recipes.get(key) != null) {
+					return Arrays.asList(recipes.get(key));
 				}
 			}
 		}
@@ -1077,6 +1075,17 @@ public class AssemblerRecipes {
 		makeRecipe(new ComparableStack(ModBlocks.conveyor_chute_double_express, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_chute_express, 8), new OreDictStack(STEEL.plate(), 4)}, 80);
 		makeRecipe(new ComparableStack(ModBlocks.conveyor_lift_double_express, 4), new AStack[]{new ComparableStack(ModBlocks.conveyor_lift_express, 8), new OreDictStack(STEEL.plate(), 4)}, 80);
 
+		makeRecipe(new ComparableStack(ModItems.piston_hydraulic, 4), new AStack[]{ new OreDictStack(STEEL.ingot(), 2), new OreDictStack(TI.ingot(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.lubricant, 1000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.gun_kit_1, 4), new AStack[]{ new OreDictStack(ANY_RUBBER.ingot(), 1), new ComparableStack(ModItems.bolt_tungsten, 1), new OreDictStack(IRON.plate(), 1) }, new FluidStack[]{ new FluidStack(ModForgeFluids.lubricant, 1000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.ammo_fuel_phosphorus, 1), new AStack[]{ new ComparableStack(ModItems.ammo_fuel_empty, 1), new OreDictStack(COAL.dust(), 6), new OreDictStack(P_WHITE.ingot(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.diesel, 1000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.ammo_fuel_vaporizer, 1), new AStack[]{ new ComparableStack(ModItems.ammo_fuel_empty, 1), new ComparableStack(ModItems.crystal_sulfur, 4), new OreDictStack(P_WHITE.ingot(), 4) }, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.ammo_fuel_gas, 1), new AStack[]{ new ComparableStack(ModItems.ammo_fuel_empty, 1), new ComparableStack(ModItems.pellet_gas, 3) }, 100);
+		makeRecipe(new ComparableStack(ModItems.gas_canister, 2), new AStack[]{ new OreDictStack(STEEL.plate(), 4), new OreDictStack(CU.plate(), 1) }, 100);
+
+		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 16), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.diesel, 3000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 16), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.kerosene, 3000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 24), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 3000) }, 100);
+		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 32), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.nitan, 3000) }, 100);
 
 		/// HIDDEN ///
 		hidden.add(new ComparableStack(ModBlocks.machine_radgen, 1));
@@ -1103,27 +1112,49 @@ public class AssemblerRecipes {
 		makeRecipe(out, in, null, duration);
 	}
 
+	private static boolean sameOutput(ComparableStack a, ComparableStack b) {
+		return a != null && b != null && a.item == b.item && a.meta == b.meta && a.count() == b.count();
+	}
+
+	private static int countOutputVariants(ComparableStack out) {
+		int count = 0;
+		for(ComparableStack key : recipes.keySet()) {
+			if(sameOutput(key, out))
+				count++;
+		}
+		return count;
+	}
+
+	private static ComparableStack makeOutputKey(ComparableStack out) {
+		int variant = countOutputVariants(out);
+		return variant == 0 ? out : new RecipeOutputStack(out.toStack(), variant);
+	}
+
 	public static void makeRecipe(ComparableStack out, AStack[] in, FluidStack[] fluidIn, int duration) {
 		if(out == null || Item.REGISTRY.getNameForObject(out.item) == null) {
 			MainRegistry.logger.error("Canceling assembler registration, item was null!");
 			return;
 		}
-		recipes.put(out, in);
-		time.put(out, duration);
+		ComparableStack key = makeOutputKey(out);
+		recipes.put(key, in);
+		time.put(key, duration);
 		if(fluidIn != null && fluidIn.length > 0) {
-			fluidInputs.put(out, fluidIn);
+			fluidInputs.put(key, fluidIn);
 		}
+	}
+
+	public static void addSyncedRecipe(ComparableStack out, AStack[] in, int duration) {
+		ComparableStack key = makeOutputKey(out);
+		recipes.put(key, in);
+		time.put(key, duration);
+		recipeList.add(key);
 	}
 
 	public static FluidStack[] getFluidInputFromTempate(ItemStack stack) {
 		if(stack != null && stack.getItem() instanceof ItemAssemblyTemplate) {
 			int i = ItemAssemblyTemplate.getRecipeIndex(stack);
 			if(i >= 0 && i < recipeList.size()) {
-				ItemStack out = recipeList.get(i).toStack();
-				if(out != null) {
-					ComparableStack comp = new ComparableStack(out);
-					return fluidInputs.get(comp);
-				}
+				return fluidInputs.get(recipeList.get(i));
 			}
 		}
 		return null;
@@ -1134,10 +1165,17 @@ public class AssemblerRecipes {
 			MainRegistry.logger.error("Canceling assembler recipe removal, item was null!");
 			return;
 		}
-		recipes.remove(out);
-		time.remove(out);
-		fluidInputs.remove(out);
-		recipeList.remove(out);
+		for(ComparableStack key : new ArrayList<>(recipes.keySet())) {
+			if(sameOutput(key, out)) {
+				recipes.remove(key);
+				time.remove(key);
+				fluidInputs.remove(key);
+			}
+		}
+		for(int i = recipeList.size() - 1; i >= 0; i--) {
+			if(sameOutput(recipeList.get(i), out))
+				recipeList.remove(i);
+		}
 	}
 
 	public static void loadRecipesFromConfig() {
@@ -1218,9 +1256,7 @@ public class AssemblerRecipes {
 			return;
 		}
 		ComparableStack cStack = (ComparableStack) stack;
-		recipes.remove(cStack);
-		time.remove(cStack);
-		recipeList.remove(cStack);
+		removeRecipe(cStack);
 	}
 
 	private static void parseRecipe(String currentLine, int line) {
@@ -1254,7 +1290,7 @@ public class AssemblerRecipes {
 			MainRegistry.logger.log(Level.WARN, "Oredict stacks are not allowed as assembler outputs! Line number: " + line + " Skipping...");
 			return;
 		}
-		if(recipes.containsKey(output)){
+		if(countOutputVariants((ComparableStack) output) > 0){
 			MainRegistry.logger.log(Level.WARN, "Found duplicate assembler recipe outputs! This is not allowed! Line number: " + line + " Skipping...");
 		}
 		recipes.put((ComparableStack) output, input.toArray(new AStack[input.size()]));

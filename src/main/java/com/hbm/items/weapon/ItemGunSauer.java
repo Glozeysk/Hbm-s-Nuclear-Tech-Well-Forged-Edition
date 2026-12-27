@@ -1,5 +1,7 @@
 package com.hbm.items.weapon;
 
+import com.hbm.entity.projectile.EntityBulletBase;
+import com.hbm.handler.BulletConfiguration;
 import com.hbm.handler.GunConfiguration;
 import com.hbm.main.MainRegistry;
 import com.hbm.particle.ParticleBatchRenderer;
@@ -13,6 +15,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -21,6 +24,15 @@ public class ItemGunSauer extends ItemGunBase {
 
     public ItemGunSauer(GunConfiguration config, String s) {
         super(config, s);
+    }
+
+    @Override
+    protected EntityBulletBase getBulletEntity(World world, EntityPlayer player, ItemStack stack, int config, EnumHand hand) {
+        EntityBulletBase bullet = super.getBulletEntity(world, player, stack, config, hand);
+        // Match the Occult shotgun's short tracer pellet visual.
+        bullet.overrideMaxAge = 4 + world.rand.nextInt(3);
+        bullet.overrideStyle(BulletConfiguration.STYLE_TRACER);
+        return bullet;
     }
 
     @Override
