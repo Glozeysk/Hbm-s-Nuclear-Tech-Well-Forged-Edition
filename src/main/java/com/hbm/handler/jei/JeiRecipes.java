@@ -1214,6 +1214,8 @@ public class JeiRecipes {
 		fluidEquivalences.add(new FluidRecipeInverse(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.diesel, 1000), new ItemStack(ModItems.ammo_fuel)));
 		fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.napalm, 1000), new ItemStack(ModItems.ammo_fuel_napalm)));
 		fluidEquivalences.add(new FluidRecipeInverse(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.napalm, 1000), new ItemStack(ModItems.ammo_fuel_napalm)));
+		fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.chlorine, 1000), new ItemStack(ModItems.ammo_fuel_gas)));
+		fluidEquivalences.add(new FluidRecipeInverse(ItemFluidIcon.getStackWithQuantity(ModForgeFluids.chlorine, 1000), new ItemStack(ModItems.ammo_fuel_gas)));
 
 		for(Fluid f : FluidRegistry.getRegisteredFluids().values()){
 			fluidEquivalences.add(new FluidRecipe(ItemFluidIcon.getStack(f), ItemFluidTank.getFullTank(f)));

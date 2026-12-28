@@ -393,7 +393,7 @@ public class GunEnergyFactory {
 		bullet.bulletsMax = 7;
 		bullet.dmgMin = 0;
 		bullet.dmgMax = 0;
-		bullet.vPFX = "cloud";
+		bullet.vPFX = "chlorinecloud";
 		bullet.incendiary = 0;
 
 		bullet.bImpact = BulletConfigFactory.getGasEffect(5, 60 * 20);

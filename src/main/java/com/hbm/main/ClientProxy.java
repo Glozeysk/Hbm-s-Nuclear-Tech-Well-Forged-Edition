@@ -1559,6 +1559,11 @@ public class ClientProxy extends ServerProxy {
 				if("cloud".equals(data.getString("mode"))) {
 					fx = new ParticleCloud.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
 				}
+				if("chlorinecloud".equals(data.getString("mode"))) {
+					fx = new ParticleCloud.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
+					if(fx != null)
+						fx.setRBGColorF(0.839F, 0.816F, 0.455F);
+				}
 				if("reddust".equals(data.getString("mode"))) {
 					fx = new ParticleRedstone.Factory().createParticle(-1, world, x, y, z, 0.0F, 0.0F, 0.0F);
 				}
@@ -1610,6 +1615,11 @@ public class ClientProxy extends ServerProxy {
 
 			if("cloud".equals(data.getString("mode"))) {
 				fx = new ParticleCloud.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
+			}
+			if("chlorinecloud".equals(data.getString("mode"))) {
+				fx = new ParticleCloud.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
+				if(fx != null)
+					fx.setRBGColorF(0.839F, 0.816F, 0.455F);
 			}
 			
 			if("reddust".equals(data.getString("mode"))) {

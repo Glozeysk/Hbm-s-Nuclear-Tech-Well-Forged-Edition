@@ -229,7 +229,7 @@ public class ItemRenderWeaponObj extends TEISRBase {
 		case 1: return ResourceManager.flamer_tank_napalm;
 		case 2: return ResourceManager.flamer_tank_phosphorus;
 		case 3: return ResourceManager.flamer_tank_vaporizer;
-		case 4: return ResourceManager.flamer_tank_gas;
+		case 4: return ResourceManager.flamer_tank_chlorine;
 		default: return ResourceManager.flamer_tank_fuel;
 		}
 	}

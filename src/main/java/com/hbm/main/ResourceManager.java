@@ -1007,7 +1007,7 @@ public class ResourceManager {
 	public static final ResourceLocation flamer_tank_napalm = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_napalm.png");
 	public static final ResourceLocation flamer_tank_phosphorus = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_phosphorus.png");
 	public static final ResourceLocation flamer_tank_vaporizer = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_vaporizer.png");
-	public static final ResourceLocation flamer_tank_gas = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_gas.png");
+	public static final ResourceLocation flamer_tank_chlorine = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_chlorine.png");
 	public static final ResourceLocation flamer_tank_empty = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flamer_tank_empty.png");
 
 	public static final ResourceLocation flechette_body = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/flechette_body.png");

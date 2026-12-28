@@ -361,7 +361,7 @@ public class BulletConfigFactory {
 				
 				NBTTagCompound data = new NBTTagCompound();
 				data.setString("type", "vanillaburst");
-				data.setString("mode", "cloud");
+				data.setString("mode", "chlorinecloud");
 				data.setInteger("count", 15);
 				data.setDouble("motion", 0.1D);
 				

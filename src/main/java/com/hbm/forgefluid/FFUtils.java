@@ -452,8 +452,8 @@ public class FFUtils {
 		ItemStack in = slots.getStackInSlot(slot1);
 		ItemStack out = slots.getStackInSlot(slot2);
 
-		if(in.getItem() == ModItems.ammo_fuel || in.getItem() == ModItems.ammo_fuel_napalm) {
-			Fluid fluid = in.getItem() == ModItems.ammo_fuel ? ModForgeFluids.diesel : ModForgeFluids.napalm;
+		if(in.getItem() == ModItems.ammo_fuel || in.getItem() == ModItems.ammo_fuel_napalm || in.getItem() == ModItems.ammo_fuel_gas) {
+			Fluid fluid = in.getItem() == ModItems.ammo_fuel ? ModForgeFluids.diesel : in.getItem() == ModItems.ammo_fuel_napalm ? ModForgeFluids.napalm : ModForgeFluids.chlorine;
 			FluidStack content = new FluidStack(fluid, 1000);
 			if((out.isEmpty() || (out.getItem() == ModItems.ammo_fuel_empty && out.getCount() < out.getMaxStackSize())) && tank.fill(content, false) == 1000) {
 				tank.fill(content, true);
@@ -531,7 +531,7 @@ public class FFUtils {
 			return false;
 		if(stack.getItem() == ModItems.fluid_barrel_infinite || stack.getItem() == ModItems.nugget_mercury)
 			return true;
-		if(stack.getItem() == ModItems.ammo_fuel || stack.getItem() == ModItems.ammo_fuel_napalm)
+		if(stack.getItem() == ModItems.ammo_fuel || stack.getItem() == ModItems.ammo_fuel_napalm || stack.getItem() == ModItems.ammo_fuel_gas)
 			return true;
 		if(FluidUtil.getFluidContained(stack) != null)
 			return true;
@@ -776,6 +776,8 @@ public class FFUtils {
 				filled = ModItems.ammo_fuel;
 			} else if(fluid == ModForgeFluids.napalm) {
 				filled = ModItems.ammo_fuel_napalm;
+			} else if(fluid == ModForgeFluids.chlorine) {
+				filled = ModItems.ammo_fuel_gas;
 			}
 			if(filled != null && (out.isEmpty() || (out.getItem() == filled && out.getCount() < out.getMaxStackSize()))) {
 				tank.drain(1000, true);
