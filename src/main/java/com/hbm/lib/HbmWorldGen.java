@@ -753,9 +753,9 @@ public class HbmWorldGen implements IWorldGenerator {
 
 	private void generateKeyhole(World world, Random rand, int i, int j) {
 		if(rand.nextInt(4) == 0) {
-			int x = i + rand.nextInt(16) + 8;
+			int x = i + rand.nextInt(16);
 			int y = 12 + rand.nextInt(24);
-			int z = j + rand.nextInt(16) + 8;
+			int z = j + rand.nextInt(16);
 			BlockPos pos = new BlockPos(x, y, z);
 			IBlockState state = world.getBlockState(pos);
 			if(state.getBlock().isReplaceableOreGen(state, world, pos, BlockMatcher.forBlock(Blocks.STONE))) {

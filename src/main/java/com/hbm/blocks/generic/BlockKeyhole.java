@@ -1,6 +1,7 @@
 package com.hbm.blocks.generic;
 
 import java.util.List;
+import java.util.Random;
 
 import org.apache.logging.log4j.Level;
 
@@ -23,6 +24,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -40,11 +42,22 @@ public class BlockKeyhole extends Block {
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
 		this.setSoundType(SoundType.STONE);
-		// Matches donor 1.7.10: BlockKeyhole extends BlockStone without calling setHardness/setResistance,
-		// so blockHardness and blockResistance default to 0.0F (breaks instantly by hand).
+		// Matches the stone hardness and resistance inherited from BlockStone in the donor.
+		this.setHardness(1.5F);
+		this.setResistance(10.0F);
 		this.setCreativeTab(null);
 
 		ModBlocks.ALL_BLOCKS.add(this);
+	}
+
+	@Override
+	public Item getItemDropped(IBlockState state, Random rand, int fortune) {
+		return Item.getItemFromBlock(Blocks.COBBLESTONE);
+	}
+
+	@Override
+	protected boolean canSilkHarvest() {
+		return false;
 	}
 
 	@Override
