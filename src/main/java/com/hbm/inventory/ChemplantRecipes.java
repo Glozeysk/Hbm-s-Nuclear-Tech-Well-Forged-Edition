@@ -216,6 +216,12 @@ public class ChemplantRecipes {
 		makeRecipe(1000, "CRYOFRAC", null, new FluidStack[]{ new FluidStack(ModForgeFluids.air, 16000) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.nitrogen, 500), new FluidStack(ModForgeFluids.argon, 200) }, 1200);
 
 		makeRecipe(1010, "NAPALM", new AStack[] { new ComparableStack(Items.SLIME_BALL) }, new FluidStack[]{ new FluidStack(ModForgeFluids.petroil, 900) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 100);
+
+		makeRecipe(1020, "NAPALM_HEATING", new AStack[] { new ComparableStack(Items.SLIME_BALL) }, new FluidStack[]{ new FluidStack(ModForgeFluids.petroil, 600), new FluidStack(ModForgeFluids.heatingoil, 300) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 120);
+
+		makeRecipe(1030, "NAPALM_RECLAIMED", new AStack[] { new ComparableStack(Items.SLIME_BALL) }, new FluidStack[]{ new FluidStack(ModForgeFluids.petroil, 600), new FluidStack(ModForgeFluids.reclaimed, 300) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 120);
+
+		makeRecipe(1040, "NAPALM_NAPHTHA", new AStack[] { new ComparableStack(Items.SLIME_BALL) }, new FluidStack[]{ new FluidStack(ModForgeFluids.naphtha, 900) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 100);
 	}
 
 	public static void makeRecipe(int index, String name, AStack[] itemInputs, FluidStack[] fluidInputs, AStack[] outputItems, FluidStack[] outputFluids, int duration) {

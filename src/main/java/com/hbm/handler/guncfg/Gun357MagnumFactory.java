@@ -8,6 +8,10 @@ import com.hbm.handler.GunConfiguration;
 import com.hbm.items.ModItems;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.potion.HbmPotion;
+import com.hbm.render.anim.BusAnimation;
+import com.hbm.render.anim.BusAnimationKeyframe;
+import com.hbm.render.anim.BusAnimationSequence;
+import com.hbm.render.anim.HbmAnimations.AnimType;
 import com.hbm.render.misc.RenderScreenOverlay.Crosshair;
 
 import net.minecraft.potion.PotionEffect;
@@ -143,6 +147,27 @@ public static GunConfiguration getBaseConfig() {
 		
 		config.name = "FFI Viper Ultra";
 		config.manufacturer = "FlimFlam Industries";
+
+		config.animations.put(AnimType.CYCLE, new BusAnimation()
+				.addBus("REV_RECOIL", new BusAnimationSequence()
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 1))
+						.addKeyframe(new BusAnimationKeyframe(1, 0, 0, 45))
+						.addKeyframe(new BusAnimationKeyframe(0.25, 0, 0, 80))
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 180)))
+				.addBus("REV_CYLINDER", new BusAnimationSequence()
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 1))
+						.addKeyframe(new BusAnimationKeyframe(60, 0, 0, 90))
+						.addKeyframe(new BusAnimationKeyframe(60, 0, 0, 500)))
+				.addBus("REV_HAMMER", new BusAnimationSequence()
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 1))
+						.addKeyframe(new BusAnimationKeyframe(1, 0, 0, 70))
+						.addKeyframe(new BusAnimationKeyframe(1, 0, 0, 110))
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 70)))
+				.addBus("REV_TRIGGER", new BusAnimationSequence()
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 1))
+						.addKeyframe(new BusAnimationKeyframe(1, 0, 0, 60))
+						.addKeyframe(new BusAnimationKeyframe(1, 0, 0, 110))
+						.addKeyframe(new BusAnimationKeyframe(0, 0, 0, 60))));
 		
 		config.config = new ArrayList<Integer>();
 		config.config.add(BulletConfigSyncingUtil.SCHRABIDIUM_REVOLVER);

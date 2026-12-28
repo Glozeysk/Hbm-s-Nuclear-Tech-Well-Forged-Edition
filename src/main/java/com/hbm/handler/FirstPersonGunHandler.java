@@ -15,6 +15,7 @@ import com.hbm.render.RenderHelper;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.weapon.ItemRenderJShotgun;
 import com.hbm.render.item.weapon.ItemRenderWeaponObj;
+import com.hbm.render.item.weapon.ItemRenderWeaponSchrabidiumRevolver;
 import com.hbm.util.BobMathUtil;
 
 import net.minecraft.client.Minecraft;
@@ -89,16 +90,19 @@ public class FirstPersonGunHandler {
 		boolean ks23 = main.getItem() == ModItems.gun_ks23;
 		boolean jshotgun = main.getItem() == ModItems.jshotgun;
 		boolean flamer = main.getItem() == ModItems.gun_flamer;
-		if(main.getItem() == ModItems.gun_sauer || ks23 || jshotgun || flamer) {
+		boolean schrabRevolver = main.getItem() == ModItems.gun_revolver_schrabidium;
+		if(main.getItem() == ModItems.gun_sauer || ks23 || jshotgun || flamer || schrabRevolver) {
 			if(event.getHand() == EnumHand.MAIN_HAND) {
 				event.setCanceled(true);
 				if(flamer) {
 					renderFlamer(player, event, main);
+				} else if(schrabRevolver) {
+					renderSchrabidiumRevolver(player, event, main);
 				} else {
 					renderFirstPerson(player, event, main, ks23, jshotgun);
 				}
-			} else if(off.isEmpty()) {
-				event.setCanceled(true); // both arms are rendered as part of the weapon rig
+			} else if(off.isEmpty() && !schrabRevolver) {
+				event.setCanceled(true); // both arms are rendered as part of the two-handed weapon rig
 			}
 		}
 	}
@@ -384,6 +388,124 @@ public class FirstPersonGunHandler {
 			GlStateManager.popAttrib();
 			GlStateManager.popMatrix();
 		}
+	}
+
+	private static void renderSchrabidiumRevolver(EntityPlayer player, RenderSpecificHandEvent event, ItemStack stack) {
+		long now = System.nanoTime();
+		float dt = lastFrameNanos == 0L ? 0.016F : MathHelper.clamp((now - lastFrameNanos) / 1.0E9F, 0.0F, 0.1F);
+		lastFrameNanos = now;
+		float smooth = 1.0F - (float) Math.exp(-dt * 12.0F);
+		boolean aiming = HbmKeybinds.isGunAiming(player);
+		boolean reloading = ItemGunBase.getIsReloading(stack);
+
+		float targetAim = aiming && !reloading ? 1.0F : 0.0F;
+		float targetSprint = player.isSprinting() && !aiming && !reloading ? 1.0F : 0.0F;
+		aimBlend += (targetAim - aimBlend) * smooth;
+		sprintBlend += (targetSprint - sprintBlend) * smooth;
+
+		EnumHand hand = EnumHand.MAIN_HAND;
+		double[] recoil = HbmAnimations.getRelevantTransformation("REV_RECOIL", hand);
+		double[] cylinder = HbmAnimations.getRelevantTransformation("REV_CYLINDER", hand);
+		double[] hammer = HbmAnimations.getRelevantTransformation("REV_HAMMER", hand);
+		double[] trigger = HbmAnimations.getRelevantTransformation("REV_TRIGGER", hand);
+
+		float walk = player.distanceWalkedModified + (player.distanceWalkedModified - player.prevDistanceWalkedModified) * event.getPartialTicks();
+		float time = player.ticksExisted + event.getPartialTicks();
+
+		// Camera-space pose: one right hand holds the revolver; centered for aiming, tucked close to the body while sprinting.
+		float idleX = 0.406F, idleY = -0.400F, idleZ = -1.189F;
+		float idleYaw = -4.0F, idlePitch = 2.0F, idleRoll = -3.0F;
+		float aimX = 0.0F, aimY = -0.310F, aimZ = -1.305F;
+		float aimYaw = 0.0F, aimPitch = 0.0F, aimRoll = 0.0F;
+		float sprintX = 0.110F, sprintY = -0.380F, sprintZ = -0.920F;
+		float sprintYaw = 28.0F, sprintPitch = -28.0F, sprintRoll = -26.0F;
+
+		float px = lerp(idleX, aimX, aimBlend);
+		float py = lerp(idleY, aimY, aimBlend);
+		float pz = lerp(idleZ, aimZ, aimBlend);
+		float yaw = lerp(idleYaw, aimYaw, aimBlend);
+		float pitch = lerp(idlePitch, aimPitch, aimBlend);
+		float roll = lerp(idleRoll, aimRoll, aimBlend);
+
+		px = lerp(px, sprintX, sprintBlend);
+		py = lerp(py, sprintY, sprintBlend);
+		pz = lerp(pz, sprintZ, sprintBlend);
+		yaw = lerp(yaw, sprintYaw, sprintBlend);
+		pitch = lerp(pitch, sprintPitch, sprintBlend);
+		roll = lerp(roll, sprintRoll, sprintBlend);
+
+		float bobX = MathHelper.sin(walk * 0.65F) * 0.020F * sprintBlend + MathHelper.sin(time * 0.055F) * 0.0026F;
+		float bobY = -(Math.abs(MathHelper.cos(walk * 0.65F)) - 0.5F) * 0.023F * sprintBlend + MathHelper.cos(time * 0.045F) * 0.0026F;
+		float bobRoll = MathHelper.sin(walk * 0.65F) * 1.6F * sprintBlend;
+		px += bobX;
+		py += bobY;
+		roll += bobRoll;
+
+		float recoilKick = (float) recoil[0];
+		pz += recoilKick * 0.070F;
+		py += recoilKick * 0.013F;
+		pitch -= recoilKick * 13.0F;
+		roll += recoilKick * 2.0F;
+
+		float gunScale = lerp(1.55F, 1.68F, aimBlend);
+
+		GlStateManager.pushMatrix();
+		GlStateManager.pushAttrib();
+		try {
+			GlStateManager.disableCull();
+			GlStateManager.enableRescaleNormal();
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.enableLighting();
+
+			GlStateManager.pushMatrix();
+			try {
+				GlStateManager.translate(px, py, pz);
+				GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+				GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
+				GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
+				GlStateManager.scale(gunScale, gunScale, gunScale);
+				ItemRenderWeaponSchrabidiumRevolver.renderAnimated(cylinder[0], hammer[0], trigger[0]);
+			} finally {
+				GlStateManager.popMatrix();
+			}
+
+			if(recoilKick > 0.02F) {
+				// muzzle position in model space (model muzzle points along -Z)
+				drawMuzzleFlash(player, px, py, pz, yaw, pitch, roll, gunScale, recoilKick, 0.0F, 0.0758F, -0.520F, 0.0F);
+			}
+
+			float[] rightGrip = revolverPointToCamera(0.005F, -0.105F, 0.178F, px, py, pz, yaw, pitch, roll, gunScale);
+			GlStateManager.enableTexture2D();
+			GlStateManager.enableLighting();
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			ArmVisuals visuals = getArmVisuals(player);
+			// Keep the right shoulder anchored near the camera so the arm extends straight forward toward the grip
+			// in idle/aim and folds across the body when the revolver is tucked in during sprinting.
+			float shoulderX = 0.44F, shoulderY = -0.44F, shoulderZ = -0.24F;
+			renderArm(visuals, false, rightGrip[0], rightGrip[1], rightGrip[2],
+					shoulderX - rightGrip[0], shoulderY - rightGrip[1], shoulderZ - rightGrip[2], 1.0F);
+		} finally {
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.enableCull();
+			GlStateManager.disableRescaleNormal();
+			GlStateManager.popAttrib();
+			GlStateManager.popMatrix();
+		}
+	}
+
+	private static float[] revolverPointToCamera(float x, float y, float z,
+			float px, float py, float pz, float yaw, float pitch, float roll, float scale) {
+		double vx = x * scale, vy = y * scale, vz = z * scale;
+		double c = Math.cos(Math.toRadians(roll)), s = Math.sin(Math.toRadians(roll));
+		double nx = vx * c - vy * s, ny = vx * s + vy * c;
+		vx = nx; vy = ny;
+		c = Math.cos(Math.toRadians(pitch)); s = Math.sin(Math.toRadians(pitch));
+		double ny2 = vy * c - vz * s, nz2 = vy * s + vz * c;
+		vy = ny2; vz = nz2;
+		c = Math.cos(Math.toRadians(yaw)); s = Math.sin(Math.toRadians(yaw));
+		double nx3 = vx * c + vz * s, nz3 = -vx * s + vz * c;
+		vx = nx3; vz = nz3;
+		return new float[]{(float)(px + vx), (float)(py + vy), (float)(pz + vz)};
 	}
 
 	private static final float FLAMER_SPRINT_PIVOT_X = 0.604F;

@@ -396,6 +396,7 @@ import com.hbm.render.item.weapon.ItemRenderRevolverCursed;
 import com.hbm.render.item.weapon.ItemRenderRevolverInverted;
 import com.hbm.render.item.weapon.ItemRenderRevolverNightmare;
 import com.hbm.render.item.weapon.ItemRenderWeaponFFColt;
+import com.hbm.render.item.weapon.ItemRenderWeaponSchrabidiumRevolver;
 import com.hbm.render.item.weapon.ItemRenderRpg;
 import com.hbm.render.item.weapon.ItemRenderStinger;
 import com.hbm.render.item.weapon.ItemRenderUboinik;
@@ -2310,7 +2311,7 @@ public class ClientProxy extends ServerProxy {
 		ModItems.gun_revolver_iron.setTileEntityItemStackRenderer(new ItemRenderWeaponFFColt(ResourceManager.ff_iron, ResourceManager.ff_iron, ResourceManager.ff_wood));
 		ModItems.gun_revolver_gold.setTileEntityItemStackRenderer(new ItemRenderWeaponFFColt(ResourceManager.ff_gold, ResourceManager.ff_gold, ResourceManager.ff_wood_red));
 		ModItems.gun_revolver_lead.setTileEntityItemStackRenderer(new ItemRenderWeaponFFColt(ResourceManager.ff_lead, ResourceManager.ff_lead, ResourceManager.ff_gun_dark));
-		ModItems.gun_revolver_schrabidium.setTileEntityItemStackRenderer(new ItemRenderWeaponFFColt(ResourceManager.ff_schrabidium, ResourceManager.ff_schrabidium, ResourceManager.ff_gun_dark));
+		ModItems.gun_revolver_schrabidium.setTileEntityItemStackRenderer(new ItemRenderWeaponSchrabidiumRevolver());
 		ModItems.gun_revolver_cursed.setTileEntityItemStackRenderer(new ItemRenderRevolverCursed());
 		ModItems.gun_revolver_pip.setTileEntityItemStackRenderer(new ItemRenderOverkill());
 		ModItems.gun_revolver_nopip.setTileEntityItemStackRenderer(new ItemRenderOverkill());
