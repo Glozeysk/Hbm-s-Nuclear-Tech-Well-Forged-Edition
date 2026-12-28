@@ -1,6 +1,8 @@
 package com.hbm.tileentity.turret;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.hbm.forgefluid.FFUtils;
 import com.hbm.forgefluid.ModForgeFluids;
@@ -22,6 +24,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
@@ -33,11 +36,51 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 
 	public FluidTank tank;
 
-	public static int drain = 2;
+	public static int drain = 4;
+	private static final Map<Fluid, Float> FUEL_DAMAGE = new HashMap<>();
+
+	static {
+		FUEL_DAMAGE.put(ModForgeFluids.reclaimed, 2.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.petroil, 2.5F);
+		FUEL_DAMAGE.put(ModForgeFluids.petroil_hq, 4.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.diesel, 4.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.diesel_hq, 5.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.heatingoil, 3.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.naphtha, 2.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.naphtha_pure, 3.5F);
+		FUEL_DAMAGE.put(ModForgeFluids.lightoil, 4.5F);
+		FUEL_DAMAGE.put(ModForgeFluids.lightoil_pure, 6.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.kerosene, 6.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.kerosene_hq, 8.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.gasoline, 2.5F);
+		FUEL_DAMAGE.put(ModForgeFluids.gasoline_hq, 4.5F);
+		FUEL_DAMAGE.put(ModForgeFluids.biofuel, 3.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.ethanol, 2.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.napalm, 10.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.chlorine, 2.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.nitan, 15.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.sparkfuel, 30.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.balefire, 22.0F);
+	}
 	
 	public TileEntityTurretFritz() {
 		super();
-		this.tank = new FluidTank(16000);
+		this.tank = new FluidTank(16000) {
+			@Override
+			public int fill(FluidStack resource, boolean doFill) {
+				if(resource == null || !FluidCombustionRecipes.hasFlamethrowerFuel(resource.getFluid()))
+					return 0;
+				return super.fill(resource, doFill);
+			}
+		};
+		this.tank.setCanDrain(false);
+	}
+
+	public static float getDamageForFluid(Fluid fluid) {
+		if(fluid == null || !FluidCombustionRecipes.hasFlamethrowerFuel(fluid))
+			return 0F;
+		Float damage = FUEL_DAMAGE.get(fluid);
+		return damage != null ? damage : 0F;
 	}
 	
 	@Override
@@ -83,11 +126,13 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 	@Override
 	public void updateFiringTick() {
 		
-		if(this.tank.getFluid() != null && FluidCombustionRecipes.hasFuelRecipe(tank.getFluid().getFluid()) && this.tank.getFluidAmount() >= drain) {
+		if(this.tank.getFluid() != null && FluidCombustionRecipes.hasFlamethrowerFuel(tank.getFluid().getFluid()) && this.tank.getFluidAmount() >= drain) {
 			
-			BulletConfiguration conf = BulletConfigSyncingUtil.pullConfig(BulletConfigSyncingUtil.FLA_NORMAL);
-			this.spawnBullet(conf, FluidCombustionRecipes.getFlameEnergy(tank.getFluid().getFluid()) * 0.002F);
-			this.tank.drain(drain, true);
+			Fluid fluid = tank.getFluid().getFluid();
+			boolean chlorine = fluid == ModForgeFluids.chlorine;
+			BulletConfiguration conf = BulletConfigSyncingUtil.pullConfig(chlorine ? BulletConfigSyncingUtil.FLAMER_GAS : BulletConfigSyncingUtil.FLA_NORMAL);
+			this.spawnBullet(conf, getDamageForFluid(fluid));
+			this.tank.drainInternal(drain, true);
 			
 			Vec3 pos = new Vec3(this.getTurretPos());
 			Vec3 vec = Vec3.createVectorHelper(this.getBarrelLength(), 0, 0);
@@ -98,7 +143,7 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 			
 			NBTTagCompound data = new NBTTagCompound();
 			data.setString("type", "vanillaburst");
-			data.setString("mode", "flame");
+			data.setString("mode", chlorine ? "chlorinecloud" : "flame");
 			data.setInteger("count", 2);
 			data.setDouble("motion", 0.025D);
 			PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(data, pos.xCoord + vec.xCoord, pos.yCoord + vec.yCoord, pos.zCoord + vec.zCoord), new TargetPoint(world.provider.getDimension(), this.pos.getX(), this.pos.getY(), this.pos.getZ(), 50));
@@ -152,7 +197,7 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 
 	@Override
 	public int fill(FluidStack resource, boolean doFill){
-		if(resource == null || !FluidCombustionRecipes.hasFuelRecipe(resource.getFluid()))
+		if(resource == null || !FluidCombustionRecipes.hasFlamethrowerFuel(resource.getFluid()))
 			return 0;
 		return tank.fill(resource, doFill);
 	}

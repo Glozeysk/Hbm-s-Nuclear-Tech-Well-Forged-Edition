@@ -27,8 +27,6 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
-import net.minecraft.inventory.InventoryBasic;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
@@ -36,37 +34,17 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 
-public class GUIMachineAssembly extends GuiInfoContainer {
+public class GUIMachineAssembly extends GuiInfoContainer implements IGuiGhostItems {
 
     private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/gui_assembly.png");
     private TileEntityMachineAssembly assembly;
     private List<GhostItem> currentGhosts = new ArrayList<>();
-    private List<GhostSlot> ghostSlots = new ArrayList<>();
-
     public GUIMachineAssembly(InventoryPlayer invPlayer, TileEntityMachineAssembly tedf) {
         super(new ContainerMachineAssembly(invPlayer, tedf));
         assembly = tedf;
 
         this.xSize = 176;
         this.ySize = 221;
-
-        for (int i = 0; i < 12; i++) {
-            int col = i % 6;
-            int row = i / 6;
-            int slotX = 8 + col * 18;
-            int slotY = 18 + row * 18;
-            GhostSlot ghostSlot = new GhostSlot(slotX, slotY);
-            ghostSlot.slotNumber = this.inventorySlots.inventorySlots.size();
-            this.inventorySlots.inventorySlots.add(ghostSlot);
-            this.inventorySlots.inventoryItemStacks.add(ItemStack.EMPTY);
-            ghostSlots.add(ghostSlot);
-        }
-
-        GhostSlot outputGhost = new GhostSlot(109, 80);
-        outputGhost.slotNumber = this.inventorySlots.inventorySlots.size();
-        this.inventorySlots.inventorySlots.add(outputGhost);
-        this.inventorySlots.inventoryItemStacks.add(ItemStack.EMPTY);
-        ghostSlots.add(outputGhost);
     }
 
     @Override
@@ -88,9 +66,6 @@ public class GUIMachineAssembly extends GuiInfoContainer {
         for (int i = 0; i < currentGhosts.size(); i++) {
             GhostItem ghost = currentGhosts.get(i);
             if (mouseX >= ghost.x && mouseX < ghost.x + ghost.width && mouseY >= ghost.y && mouseY < ghost.y + ghost.height) {
-                if (i < ghostSlots.size()) {
-                    this.hoveredSlot = ghostSlots.get(i);
-                }
                 this.renderToolTip(ghost.stack, mouseX, mouseY);
                 break;
             }
@@ -178,10 +153,6 @@ public class GUIMachineAssembly extends GuiInfoContainer {
 
         if(assembly.inventory.getStackInSlot(4).getItem() == Items.AIR || assembly.inventory.getStackInSlot(4).getItem()!= ModItems.assembly_template) {
             this.drawInfoPanel(guiLeft - 16, guiTop + 36, 16, 16, 6);
-        }
-
-        for (GhostSlot gs : ghostSlots) {
-            gs.setGhostStack(ItemStack.EMPTY);
         }
         currentGhosts.clear();
 
@@ -286,11 +257,6 @@ public class GUIMachineAssembly extends GuiInfoContainer {
                                 ghostStack.setCount(1);
                                 currentGhosts.add(new GhostItem(guiLeft + slotX, guiTop + slotY, 16, 16, ghostStack.copy()));
 
-                                int ghostSlotIndex = k - 6;
-                                if (ghostSlotIndex >= 0 && ghostSlotIndex < ghostSlots.size()) {
-                                    ghostSlots.get(ghostSlotIndex).setGhostStack(ghostStack.copy());
-                                }
-
                                 RenderHelper.enableGUIStandardItemLighting();
                                 GlStateManager.enableDepth();
                                 GlStateManager.enableBlend();
@@ -326,11 +292,6 @@ public class GUIMachineAssembly extends GuiInfoContainer {
                         ItemStack displayOut = outputStack.copy();
                         displayOut.setCount(1);
                         currentGhosts.add(new GhostItem(guiLeft + outX, guiTop + outY, outW, outH, displayOut.copy()));
-
-                        int outputGhostIndex = 12;
-                        if (outputGhostIndex < ghostSlots.size()) {
-                            ghostSlots.get(outputGhostIndex).setGhostStack(displayOut.copy());
-                        }
 
                         RenderHelper.enableGUIStandardItemLighting();
                         GlStateManager.enableDepth();
@@ -393,6 +354,16 @@ public class GUIMachineAssembly extends GuiInfoContainer {
         }
     }
 
+	@Override
+	public ItemStack getGhostItemUnderMouse(int mouseX, int mouseY) {
+		for (GhostItem ghost : currentGhosts) {
+			if (mouseX >= ghost.x && mouseX < ghost.x + ghost.width && mouseY >= ghost.y && mouseY < ghost.y + ghost.height) {
+				return ghost.stack;
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
     private static class GhostItem {
         int x, y, width, height;
         ItemStack stack;
@@ -401,48 +372,4 @@ public class GUIMachineAssembly extends GuiInfoContainer {
         }
     }
 
-    private static class GhostSlot extends Slot {
-        private ItemStack ghostStack = ItemStack.EMPTY;
-
-        public GhostSlot(int xPosition, int yPosition) {
-            super(new InventoryBasic("ghost", false, 1), 0, xPosition, yPosition);
-        }
-
-        @Override
-        public ItemStack getStack() {
-            return ghostStack;
-        }
-
-        @Override
-        public boolean getHasStack() {
-            return !ghostStack.isEmpty();
-        }
-
-        public void setGhostStack(ItemStack stack) {
-            this.ghostStack = stack;
-        }
-
-        @Override
-        public void putStack(ItemStack stack) {}
-
-        @Override
-        public ItemStack decrStackSize(int amount) {
-            return ItemStack.EMPTY;
-        }
-
-        @Override
-        public boolean isItemValid(ItemStack stack) {
-            return false;
-        }
-
-        @Override
-        public boolean canTakeStack(EntityPlayer playerIn) {
-            return false;
-        }
-
-        @Override
-        public boolean isEnabled() {
-            return false;
-        }
-    }
 }

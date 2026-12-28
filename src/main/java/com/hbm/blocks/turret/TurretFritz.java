@@ -20,7 +20,7 @@ public class TurretFritz extends TurretBaseNT {
 	public TileEntity createNewTileEntity(World worldIn, int meta){
 		if(meta >= 12)
 			return new TileEntityTurretFritz();
-		return new TileEntityProxyCombo(true, true, false);
+		return new TileEntityProxyCombo(true, true, true);
 	}
 	
 	@Override

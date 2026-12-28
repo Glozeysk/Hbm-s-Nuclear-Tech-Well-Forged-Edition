@@ -1505,6 +1505,7 @@ public class ItemRenderLibrary {
 				bindTexture(ResourceManager.turret_base_tex); ResourceManager.turret_chekhov.renderPart("Base");
 				bindTexture(ResourceManager.turret_carriage_tex); ResourceManager.turret_chekhov.renderPart("Carriage");
 				bindTexture(ResourceManager.turret_fritz_tex); ResourceManager.turret_fritz.renderPart("Gun");
+				com.hbm.render.tileentity.RenderTurretFritz.renderTankWindow(0F, 1F, 1F, 1F);
 				GlStateManager.shadeModel(GL11.GL_FLAT);
 			}});
 		renderers.put(Item.getItemFromBlock(ModBlocks.railgun_plasma), new ItemRenderBase() {

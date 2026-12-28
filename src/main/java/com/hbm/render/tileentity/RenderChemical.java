@@ -54,13 +54,39 @@ public class RenderChemical extends TileEntitySpecialRenderer<TileEntityMachineC
             ResourceLocation fluidTex = getFluidTexture(renderFluid);
 
             if (fluidTex != null) {
+                GlStateManager.disableLighting();
                 GlStateManager.enableBlend();
+                GlStateManager.alphaFunc(GL11.GL_GREATER, 0.0F);
+                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 GlStateManager.depthMask(false);
-                GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+                GlStateManager.color(1F, 1F, 1F, 1F);
                 bindTexture(fluidTex);
+
+                float sloshX = (float) Math.sin(anim * 0.15F);
+                float sloshZ = (float) Math.sin(anim * 0.11F + 1.7F);
+
+                GlStateManager.pushMatrix();
+                // Rock the fluid volume inside the tank around its bottom center.
+                GlStateManager.translate(0.5F, 1.0F, 0.5F);
+                GlStateManager.rotate(sloshX * 1.6F, 1F, 0F, 0F);
+                GlStateManager.rotate(sloshZ * 1.6F, 0F, 0F, 1F);
+                GlStateManager.translate(0F, sloshX * 0.008F, 0F);
+                GlStateManager.translate(-0.5F, -1.0F, -0.5F);
+
+                GlStateManager.matrixMode(GL11.GL_TEXTURE);
+                GlStateManager.loadIdentity();
+                GlStateManager.translate(-anim / 100F, BobMathUtil.sps(anim * 0.1) * 0.1 - 0.25, 0F);
                 ResourceManager.chemical.renderPart("Fluid");
+                GlStateManager.matrixMode(GL11.GL_TEXTURE);
+                GlStateManager.loadIdentity();
+                GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+                GlStateManager.popMatrix();
+
                 GlStateManager.depthMask(true);
+                GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
                 GlStateManager.disableBlend();
+                GlStateManager.enableLighting();
+                GlStateManager.color(1F, 1F, 1F, 1F);
             }
         }
 
@@ -122,6 +148,11 @@ public class RenderChemical extends TileEntitySpecialRenderer<TileEntityMachineC
         ResourceLocation chemTexture = new ResourceLocation(split[0], "textures/" + split[1] + "_chem.png");
         if (resourceExists(chemTexture)) {
             return chemTexture;
+        }
+
+        ResourceLocation stillTex = fluid.getStill();
+        if (stillTex != null && resourceExists(stillTex)) {
+            return stillTex;
         }
 
         return null;

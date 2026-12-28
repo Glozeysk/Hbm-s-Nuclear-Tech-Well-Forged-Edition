@@ -23,6 +23,7 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.IModRegistry;
 import mezz.jei.api.ISubtypeRegistry;
 import mezz.jei.api.JEIPlugin;
+import mezz.jei.api.gui.IAdvancedGuiHandler;
 import mezz.jei.api.ingredients.IIngredientBlacklist;
 import mezz.jei.api.ingredients.IIngredientRegistry;
 import mezz.jei.api.ingredients.VanillaTypes;
@@ -98,6 +99,24 @@ public class JEIConfig implements IModPlugin {
 		this.ingredientRegistry = registry.getIngredientRegistry();
 
 		registry.addRecipeRegistryPlugin(new HbmJeiRegistryPlugin());
+
+		registry.addAdvancedGuiHandlers(new IAdvancedGuiHandler<GuiInfoContainer>() {
+			@Override
+			public Class<GuiInfoContainer> getGuiContainerClass() {
+				return GuiInfoContainer.class;
+			}
+
+			@Override
+			public Object getIngredientUnderMouse(GuiInfoContainer guiContainer, int mouseX, int mouseY) {
+				if(guiContainer instanceof IGuiGhostItems) {
+					ItemStack stack = ((IGuiGhostItems) guiContainer).getGhostItemUnderMouse(mouseX, mouseY);
+					if(stack != null && !stack.isEmpty()) {
+						return stack.copy();
+					}
+				}
+				return null;
+			}
+		});
 
 		registry.addRecipeCatalyst(new ItemStack(ModBlocks.machine_autocrafter), VanillaRecipeCategoryUid.CRAFTING);
 		registry.addRecipeCatalyst(new ItemStack(ModBlocks.machine_assembler), ASSEMBLY);

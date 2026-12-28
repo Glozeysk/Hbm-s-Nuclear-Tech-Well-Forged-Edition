@@ -27,45 +27,23 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
-import net.minecraft.inventory.InventoryBasic;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 
-public class GUIMachineChemical extends GuiInfoContainer {
+public class GUIMachineChemical extends GuiInfoContainer implements IGuiGhostItems {
 
 	private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/gui_chemical.png");
 	private TileEntityMachineChemical chemplant;
 	private List<GhostItem> currentGhosts = new ArrayList<>();
-	private List<GhostSlot> ghostSlots = new ArrayList<>();
-
 	public GUIMachineChemical(InventoryPlayer invPlayer, TileEntityMachineChemical tedf) {
 		super(new ContainerMachineChemical(invPlayer, tedf));
 		chemplant = tedf;
 
 		this.xSize = 176;
 		this.ySize = 237;
-
-		for (int i = 0; i < 4; i++) {
-			int col = i % 2;
-			int row = i / 2;
-			int slotX = 8 + col * 18;
-			int slotY = 90 + row * 18;
-			GhostSlot ghostSlot = new GhostSlot(slotX, slotY);
-			ghostSlot.slotNumber = this.inventorySlots.inventorySlots.size();
-			this.inventorySlots.inventorySlots.add(ghostSlot);
-			this.inventorySlots.inventoryItemStacks.add(ItemStack.EMPTY);
-			ghostSlots.add(ghostSlot);
-		}
-
-		GhostSlot outputGhost = new GhostSlot(100, 90);
-		outputGhost.slotNumber = this.inventorySlots.inventorySlots.size();
-		this.inventorySlots.inventorySlots.add(outputGhost);
-		this.inventorySlots.inventoryItemStacks.add(ItemStack.EMPTY);
-		ghostSlots.add(outputGhost);
 	}
 
 	@Override
@@ -88,9 +66,6 @@ public class GUIMachineChemical extends GuiInfoContainer {
 		for (int i = 0; i < currentGhosts.size(); i++) {
 			GhostItem ghost = currentGhosts.get(i);
 			if (mouseX >= ghost.x && mouseX < ghost.x + ghost.width && mouseY >= ghost.y && mouseY < ghost.y + ghost.height) {
-				if (i < ghostSlots.size()) {
-					this.hoveredSlot = ghostSlots.get(i);
-				}
 				this.renderToolTip(ghost.stack, mouseX, mouseY);
 				break;
 			}
@@ -170,10 +145,6 @@ public class GUIMachineChemical extends GuiInfoContainer {
 		FFUtils.drawLiquid(chemplant.tanks[1], guiLeft, guiTop, zLevel, 16, 34, 26, 80);
 		FFUtils.drawLiquid(chemplant.tanks[2], guiLeft, guiTop, zLevel, 16, 34, 100, 80);
 		FFUtils.drawLiquid(chemplant.tanks[3], guiLeft, guiTop, zLevel, 16, 34, 118, 80);
-
-		for (GhostSlot gs : ghostSlots) {
-			gs.setGhostStack(ItemStack.EMPTY);
-		}
 		currentGhosts.clear();
 
 		ItemStack templateStack = chemplant.getStackInSlot(4);
@@ -257,11 +228,6 @@ public class GUIMachineChemical extends GuiInfoContainer {
 							ghostStack.setCount(1);
 							currentGhosts.add(new GhostItem(guiLeft + slotX, guiTop + slotY, 16, 16, ghostStack.copy()));
 
-							int ghostSlotIndex = k - 13;
-							if (ghostSlotIndex >= 0 && ghostSlotIndex < ghostSlots.size()) {
-								ghostSlots.get(ghostSlotIndex).setGhostStack(ghostStack.copy());
-							}
-
 							RenderHelper.enableGUIStandardItemLighting();
 							GlStateManager.enableDepth();
 							GlStateManager.enableBlend();
@@ -311,11 +277,6 @@ public class GUIMachineChemical extends GuiInfoContainer {
 					ItemStack displayOut = itemOutputs[0].copy();
 					displayOut.setCount(1);
 					currentGhosts.add(new GhostItem(guiLeft + outX, guiTop + outY, 16, 16, displayOut.copy()));
-
-					int outputGhostIndex = 4;
-					if (outputGhostIndex < ghostSlots.size()) {
-						ghostSlots.get(outputGhostIndex).setGhostStack(displayOut.copy());
-					}
 
 					RenderHelper.enableGUIStandardItemLighting();
 					GlStateManager.enableDepth();
@@ -377,6 +338,16 @@ public class GUIMachineChemical extends GuiInfoContainer {
 		}
 	}
 
+	@Override
+	public ItemStack getGhostItemUnderMouse(int mouseX, int mouseY) {
+		for (GhostItem ghost : currentGhosts) {
+			if (mouseX >= ghost.x && mouseX < ghost.x + ghost.width && mouseY >= ghost.y && mouseY < ghost.y + ghost.height) {
+				return ghost.stack;
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
 	private static class GhostItem {
 		int x, y, width, height;
 		ItemStack stack;
@@ -385,48 +356,4 @@ public class GUIMachineChemical extends GuiInfoContainer {
 		}
 	}
 
-	private static class GhostSlot extends Slot {
-		private ItemStack ghostStack = ItemStack.EMPTY;
-
-		public GhostSlot(int xPosition, int yPosition) {
-			super(new InventoryBasic("ghost", false, 1), 0, xPosition, yPosition);
-		}
-
-		@Override
-		public ItemStack getStack() {
-			return ghostStack;
-		}
-
-		@Override
-		public boolean getHasStack() {
-			return !ghostStack.isEmpty();
-		}
-
-		public void setGhostStack(ItemStack stack) {
-			this.ghostStack = stack;
-		}
-
-		@Override
-		public void putStack(ItemStack stack) {}
-
-		@Override
-		public ItemStack decrStackSize(int amount) {
-			return ItemStack.EMPTY;
-		}
-
-		@Override
-		public boolean isItemValid(ItemStack stack) {
-			return false;
-		}
-
-		@Override
-		public boolean canTakeStack(EntityPlayer playerIn) {
-			return false;
-		}
-
-		@Override
-		public boolean isEnabled() {
-			return false;
-		}
-	}
 }
