@@ -216,6 +216,8 @@ public class EntityBomber extends Entity implements IChunkLoader, IConstantRende
     	vector = new Vec3d(vector.x * (GeneralConfig.enableBomberShortMode ? 1 : 2), vector.y, vector.z * (GeneralConfig.enableBomberShortMode ? 1 : 2));
     	
     	this.setLocationAndAngles(x - vector.x * 100, y + 50, z - vector.z * 100, 0.0F, 0.0F);
+    	//The bomber spawns 100 blocks behind the target; that chunk may be unloaded.
+    	this.forceSpawn = true;
     	
     	this.motionX = vector.x;
     	this.motionZ = vector.z;

@@ -81,6 +81,7 @@ public class BulletConfiguration {
 	public IBulletHitBehavior bHit;
 	public IBulletRicochetBehavior bRicochet;
 	public IBulletImpactBehavior bImpact;
+	public IBulletImpactBehavior bImpactPost;
 	public IBulletUpdateBehavior bUpdate;
 
 	// appearance

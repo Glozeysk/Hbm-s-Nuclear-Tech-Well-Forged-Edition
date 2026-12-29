@@ -3,6 +3,7 @@ package com.hbm.entity.missile;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ModItems;
 
@@ -24,6 +25,7 @@ public class EntityMissileIncendiary extends EntityMissileBaseAdvanced {
 	@Override
 	public void onImpact() {
 		ExplosionLarge.explodeFire(world, this.posX + 0.5F, this.posY + 0.5F, this.posZ + 0.5F, 10.0F, true, true, true);
+		EntityNapalmFire.spawnImpact(world, this.posX + 0.5D, this.posY + 0.5D, this.posZ + 0.5D, 6.5F, 12 * 20, 7, 0.12D, 0.40D, 0.35D, 0.70D);
 	}
 
 	@Override

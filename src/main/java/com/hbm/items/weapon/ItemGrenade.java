@@ -46,6 +46,7 @@ import com.hbm.entity.grenade.EntityGrenadeSolinium;
 import com.hbm.entity.grenade.EntityGrenadeZOMG;
 import com.hbm.items.ModItems;
 import com.hbm.config.BombConfig;
+import com.hbm.util.I18nUtil;
 
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
@@ -246,6 +247,10 @@ public class ItemGrenade extends Item {
 	@Override
 	public void addInformation(ItemStack stack, World worldIn, List<String> list, ITooltipFlag flagIn) {
 		list.add("Fuse: " + translateFuse());
+
+		if(this == ModItems.grenade_fire || this == ModItems.grenade_if_incendiary || this == ModItems.grenade_gascan) {
+			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.napalm"));
+		}
 
 		if (this == ModItems.grenade_if_generic) {
 			list.add("");

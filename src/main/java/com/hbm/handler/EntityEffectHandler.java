@@ -19,6 +19,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.packet.AuxParticlePacketNT;
 import com.hbm.packet.ExtPropPacket;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.potion.HbmPotion;
 import com.hbm.saveddata.AuxSavedData;
 import com.hbm.saveddata.RadiationSavedData;
 import com.hbm.util.ArmorRegistry;
@@ -75,16 +76,17 @@ public class EntityEffectHandler {
 	
 	private static void handleNapalm(EntityLivingBase entity) {
 		NBTTagCompound data = entity.getEntityData();
-		int ticks = data.getInteger(EntityNapalmFire.STICKY_TAG);
-		if(ticks <= 0)
+		if(!entity.isPotionActive(HbmPotion.napalm)) {
+			if(data.hasKey("hbmNapalmTrailX")) {
+				data.removeTag("hbmNapalmTrailX");
+				data.removeTag("hbmNapalmTrailY");
+				data.removeTag("hbmNapalmTrailZ");
+			}
 			return;
+		}
 
 		if(CompatibilityConfig.isWarDim(entity.world)) {
-			//Napalm coating only keeps the target ignited; it does not deal direct damage.
-			if(entity.ticksExisted % 5 == 0)
-				entity.setFire(1);
-
-			//Show the sticky fuel burning directly on the coated entity.
+			//Smoke rising from the coated entity replaces the vanilla potion swirl particles.
 			if(entity.ticksExisted % 10 == 0) {
 				boolean hasNearbyPlayer = false;
 				for(EntityPlayer player : entity.world.playerEntities) {
@@ -96,7 +98,7 @@ public class EntityEffectHandler {
 				if(hasNearbyPlayer) {
 					NBTTagCompound fx = new NBTTagCompound();
 					fx.setString("type", "vanillaburst");
-					fx.setString("mode", "flame");
+					fx.setString("mode", "smoke");
 					fx.setInteger("count", 2);
 					fx.setDouble("motion", 0.02D);
 					PacketThreading.createAllAroundThreadedPacket(
@@ -105,29 +107,19 @@ public class EntityEffectHandler {
 				}
 			}
 
-			//Coated entities leave small burning trails while walking on ground.
-			if(entity.onGround && !entity.isInWater() && entity.world.getTotalWorldTime() % 15 == 0) {
+			//Coated entities leave small napalm trails on the ground while walking, not while flying or swimming.
+			if(entity.onGround && !entity.isInWater() && entity.world.getTotalWorldTime() % 10 == 0) {
 				boolean hasTrail = data.hasKey("hbmNapalmTrailX");
 				double dx = entity.posX - data.getDouble("hbmNapalmTrailX");
 				double dz = entity.posZ - data.getDouble("hbmNapalmTrailZ");
 
-				if(!hasTrail || dx * dx + dz * dz >= 0.5625D) {
-					EntityNapalmFire.spawnOrMerge(entity.world, entity.posX, entity.posY + 0.05D, entity.posZ, 60);
+				if(!hasTrail || dx * dx + dz * dz >= 0.25D) {
+					EntityNapalmFire.spawnTrail(entity.world, entity, entity.posX, entity.posY + 0.05D, entity.posZ, 50);
 					data.setDouble("hbmNapalmTrailX", entity.posX);
 					data.setDouble("hbmNapalmTrailY", entity.posY);
 					data.setDouble("hbmNapalmTrailZ", entity.posZ);
 				}
 			}
-		}
-
-		ticks--;
-		if(ticks <= 0) {
-			data.removeTag(EntityNapalmFire.STICKY_TAG);
-			data.removeTag("hbmNapalmTrailX");
-			data.removeTag("hbmNapalmTrailY");
-			data.removeTag("hbmNapalmTrailZ");
-		} else {
-			data.setInteger(EntityNapalmFire.STICKY_TAG, ticks);
 		}
 	}
 

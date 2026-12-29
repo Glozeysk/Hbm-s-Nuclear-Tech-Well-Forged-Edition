@@ -84,6 +84,8 @@ import com.hbm.packet.PacketDispatcher;
 import com.hbm.particle.ParticleBatchRenderer;
 import com.hbm.particle.ParticleDSmokeFX;
 import com.hbm.particle.ParticleFirstPerson;
+import com.hbm.particle.ParticleNapalmDrip;
+import com.hbm.potion.HbmPotion;
 import com.hbm.particle.gluon.ParticleGluonBurnTrail;
 import com.hbm.render.LightRenderer;
 import com.hbm.render.RenderHelper;
@@ -209,6 +211,7 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderItemInFrameEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -1594,6 +1597,30 @@ public class ModEventHandlerClient {
 		}
 	}
 	
+	@SubscribeEvent
+	public void onLivingUpdate(LivingUpdateEvent event) {
+		EntityLivingBase entity = event.getEntityLiving();
+		if(entity == null || !entity.world.isRemote || !entity.isPotionActive(HbmPotion.napalm))
+			return;
+
+		EntityPlayer player = Minecraft.getMinecraft().player;
+		if(player == null || entity.getDistanceSq(player) > 48.0D * 48.0D)
+			return;
+		if(entity.world.rand.nextInt(8) != 0)
+			return;
+
+		World world = entity.world;
+		double px = entity.posX + (world.rand.nextDouble() - 0.5D) * entity.width * 0.8D;
+		double pz = entity.posZ + (world.rand.nextDouble() - 0.5D) * entity.width * 0.8D;
+		double py = entity.posY + entity.height * (0.15D + world.rand.nextDouble() * 0.65D);
+
+		ParticleNapalmDrip drip = new ParticleNapalmDrip(world, px, py, pz, 0.0D, -0.06D, 0.0D);
+		drip.motionX = entity.motionX * 0.15D + (world.rand.nextDouble() - 0.5D) * 0.03D;
+		drip.motionY = -0.06D;
+		drip.motionZ = entity.motionZ * 0.15D + (world.rand.nextDouble() - 0.5D) * 0.03D;
+		Minecraft.getMinecraft().effectRenderer.addEffect(drip);
+	}
+
 	@SubscribeEvent
 	public void preRenderEvent(RenderLivingEvent.Pre<EntityLivingBase> event) {
 		EntityPlayer player = Minecraft.getMinecraft().player;

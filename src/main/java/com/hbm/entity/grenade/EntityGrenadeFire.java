@@ -1,5 +1,6 @@
 package com.hbm.entity.grenade;
 
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.explosion.ExplosionChaos;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.ItemGrenade;
@@ -38,8 +39,9 @@ public class EntityGrenadeFire extends EntityGrenadeBouncyBase
         {
             this.setDead();
             ExplosionChaos.frag(this.world, (int)this.posX, (int)this.posY, (int)this.posZ, 100, true, this.shooter);
-            ExplosionChaos.burn(this.world, new BlockPos((int)this.posX, (int)this.posY, (int)this.posZ), 5);
-            ExplosionChaos.flameDeath(this.world, new BlockPos((int)this.posX, (int)this.posY, (int)this.posZ), 15);
+            ExplosionChaos.burn(this.world, new BlockPos((int)this.posX, (int)this.posY, (int)this.posZ), 3);
+            ExplosionChaos.flameDeath(this.world, new BlockPos((int)this.posX, (int)this.posY, (int)this.posZ), 8);
+            EntityNapalmFire.spawnImpact(world, posX, posY + 0.5D, posZ, 4.5F, 10 * 20, 5, 0.10D, 0.30D, 0.28D, 0.55D);
             this.world.playSound(null, (int)this.posX, (int)this.posY, (int)this.posZ, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.AMBIENT, 4.0F, (1.0F + (this.world.rand.nextFloat() - this.world.rand.nextFloat()) * 0.2F) * 0.7F);
         }
     }

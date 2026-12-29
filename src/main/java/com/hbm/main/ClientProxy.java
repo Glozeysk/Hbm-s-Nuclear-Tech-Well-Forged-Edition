@@ -193,6 +193,7 @@ import com.hbm.entity.projectile.EntityMinerBeam;
 import com.hbm.entity.projectile.EntityMiniMIRV;
 import com.hbm.entity.projectile.EntityMiniNuke;
 import com.hbm.entity.projectile.EntityModBeam;
+import com.hbm.entity.projectile.EntityNapalmBlob;
 import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.entity.projectile.EntityOilSpill;
 import com.hbm.entity.projectile.EntityPlasmaBeam;
@@ -831,6 +832,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocket.class, RenderRocket.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityFire.class, RenderFireProjectile.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityNapalmFire.class, RenderEmpty.FACTORY);
+		RenderingRegistry.registerEntityRenderingHandler(EntityNapalmBlob.class, RenderEmpty.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityAAShell.class, RenderAAShell.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityBomber.class, RenderBomber.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileGeneric.class, RenderMissileGeneric.FACTORY);
@@ -1557,6 +1559,9 @@ public class ClientProxy extends ServerProxy {
 
 				if("flame".equals(data.getString("mode"))) {
 					fx = new ParticleFlame.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
+				}
+				if("smoke".equals(data.getString("mode"))) {
+					fx = new ParticleSmokeNormal.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);
 				}
 				if("cloud".equals(data.getString("mode"))) {
 					fx = new ParticleCloud.Factory().createParticle(-1, world, x, y, z, mX, mY, mZ);

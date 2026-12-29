@@ -2,9 +2,12 @@ package com.hbm.handler.guncfg;
 
 import java.util.ArrayList;
 
+import com.hbm.entity.projectile.EntityBulletBase;
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.handler.BulletConfigSyncingUtil;
 import com.hbm.handler.BulletConfiguration;
 import com.hbm.handler.GunConfiguration;
+import com.hbm.interfaces.IBulletImpactBehavior;
 import com.hbm.items.ModItems;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.render.misc.RenderScreenOverlay.Crosshair;
@@ -90,6 +93,15 @@ public class GunGrenadeFactory {
 		bullet.wear = 15;
 		bullet.trail = 0;
 		bullet.incendiary = 2;
+		bullet.bImpactPost = new IBulletImpactBehavior() {
+
+			@Override
+			public void behaveBlockHit(EntityBulletBase bullet, int x, int y, int z) {
+				if(bullet.world.isRemote)
+					return;
+				EntityNapalmFire.spawnImpact(bullet.world, bullet.posX, bullet.posY, bullet.posZ, 3.5F, 8 * 20, 4, 0.10D, 0.25D, 0.25D, 0.45D);
+			}
+		};
 		
 		return bullet;
 	}

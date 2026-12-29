@@ -62,13 +62,17 @@ public class EntityBombletZeta extends EntityThrowable implements IConstantRende
     	        	world.playSound((double)(posX + 0.5F), (double)(posY + 0.5F), (double)(posZ + 0.5F), HBMSoundHandler.bombDet, SoundCategory.HOSTILE, 25.0F, 0.8F + rand.nextFloat() * 0.4F, true);
     			}
     			if(type == 1) {
-    				ExplosionLarge.explode(world, this.posX + 0.5F, this.posY + 0.5F, this.posZ + 0.5F, 2.5F, false, false, false);
-    				ExplosionChaos.burn(world, pos, 9);
-    				ExplosionChaos.flameDeath(world, pos, 14);
-    	        	world.playSound((double)(posX + 0.5F), (double)(posY + 0.5F), (double)(posZ + 0.5F), HBMSoundHandler.bombDet, SoundCategory.HOSTILE, 25.0F, 1.0F, true);
-    	        	
-    	        	for(int i = 0; i < 5; i++)
-    	        		ExplosionLarge.spawnBurst(world, this.posX + 0.5F, this.posY + 1.0F, this.posZ + 0.5F, rand.nextInt(10) + 15, rand.nextFloat() * 2 + 2);
+    				double x = this.posX + 0.5D;
+    				double y = this.posY + 0.5D;
+    				double z = this.posZ + 0.5D;
+    				ExplosionLarge.explode(world, x, y, z, 2.5F, false, false, false);
+    				ExplosionChaos.burn(world, pos, 4);
+    	        	world.playSound(x, y, z, HBMSoundHandler.bombDet, SoundCategory.HOSTILE, 25.0F, 1.0F, true);
+
+    	        	EntityNapalmFire.spawnImpact(world, x, y + 0.5D, z, 6.0F, 15 * 20, 8 + rand.nextInt(5), 0.10D, 0.45D, 0.35D, 0.75D);
+
+    	        	for(int i = 0; i < 3; i++)
+    	        		ExplosionLarge.spawnBurst(world, x, this.posY + 1.0F, z, rand.nextInt(10) + 15, rand.nextFloat() * 2 + 2);
     			}
     			if(type == 2) {
     	        	world.playSound((double)(posX + 0.5F), (double)(posY + 0.5F), (double)(posZ + 0.5F), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 5.0F, 2.6F + (rand.nextFloat() - rand.nextFloat()) * 0.8F, true);

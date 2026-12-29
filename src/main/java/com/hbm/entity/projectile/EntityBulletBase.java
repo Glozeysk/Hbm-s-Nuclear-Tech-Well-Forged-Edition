@@ -317,9 +317,8 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		//Sticky projectiles coat every entity they pass through, including penetrative shots
 		//whose normal damage is ignored or which cross several mobs in one tick.
 		if(stickyVictims != null && !stickyVictims.isEmpty()) {
-			int stickyTicks = getStickyTicks();
 			for(EntityLivingBase stickyVictim : stickyVictims)
-				EntityNapalmFire.applySticky(stickyVictim, stickyTicks);
+				HbmPotion.applyNapalm(stickyVictim);
 		}
 
 		if (victim != null) {
@@ -554,7 +553,8 @@ public class EntityBulletBase extends Entity implements IProjectile {
 			double hitX = hit != null && hit.hitVec != null ? hit.hitVec.x : pos.getX() + 0.5D;
 			double hitY = hit != null && hit.hitVec != null ? hit.hitVec.y : pos.getY() + 0.5D;
 			double hitZ = hit != null && hit.hitVec != null ? hit.hitVec.z : pos.getZ() + 0.5D;
-			EntityNapalmFire.spawnBurst(world, hitX, hitY + 0.05D, hitZ, Math.min(160, Math.max(80, stickyTicks)));
+			//A flamethrower stream leaves a narrow burning trail, not a multi-puddle burst per projectile.
+			EntityNapalmFire.spawnOrMerge(world, hitX, hitY + 0.05D, hitZ, Math.min(140, Math.max(80, stickyTicks)), 0.95F);
 		}
 		if (config.incendiary > 0 && !this.world.isRemote) {
 			if (world.rand.nextInt(3) == 0 && world.getBlockState(new BlockPos((int) posX, (int) posY, (int) posZ)).getBlock() == Blocks.AIR)
@@ -593,6 +593,9 @@ public class EntityBulletBase extends Entity implements IProjectile {
 
 		if (config.explosive > 0 && !world.isRemote)
 			world.newExplosion(this, posX, posY, posZ, config.explosive, config.incendiary > 0, config.blockDamage);
+
+		if (config.bImpactPost != null)
+			config.bImpactPost.behaveBlockHit(this, pos.getX(), pos.getY(), pos.getZ());
 
 		if (config.shrapnel > 0 && !world.isRemote)
 			ExplosionLarge.spawnShrapnels(world, posX, posY, posZ, config.shrapnel);
@@ -682,7 +685,7 @@ public class EntityBulletBase extends Entity implements IProjectile {
 
 		int stickyTicks = getStickyTicks();
 		if (stickyTicks > 0 && !world.isRemote && e instanceof EntityLivingBase) {
-			EntityNapalmFire.applySticky((EntityLivingBase) e, stickyTicks);
+			HbmPotion.applyNapalm((EntityLivingBase) e);
 		}
 
 		if (config.leadChance > 0 && !world.isRemote && world.rand.nextInt(100) < config.leadChance && e instanceof EntityLivingBase) {

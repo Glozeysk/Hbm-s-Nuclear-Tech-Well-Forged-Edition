@@ -569,7 +569,8 @@ public class AssemblerRecipes {
 		makeRecipe(new ComparableStack(ModItems.clip_euthanasia), new AStack[] { new ComparableStack(ModItems.plate_polymer), new ComparableStack(ModItems.gun_euthanasia_ammo, 16) }, 40);
 		makeRecipe(new ComparableStack(ModItems.clip_defabricator), new AStack[] { new ComparableStack(ModItems.plate_polymer), new ComparableStack(ModItems.gun_defabricator_ammo, 16) }, 40);
 
-		makeRecipe(new ComparableStack(ModItems.grenade_fire, 1), new AStack[] { new ComparableStack(ModItems.grenade_frag, 1), new OreDictStack(P_RED.dust(), 1), new ComparableStack(ModItems.plate_welded_copper, 2), }, 150);
+		makeRecipe(new ComparableStack(ModItems.grenade_fire, 1), new AStack[] { new ComparableStack(ModItems.grenade_frag, 1), new OreDictStack(P_RED.dust(), 1), new ComparableStack(ModItems.plate_welded_copper, 2), }, new FluidStack[] { new FluidStack(ModForgeFluids.napalm, 250) }, 150);
+		makeRecipe(new ComparableStack(ModItems.grenade_if_incendiary, 1), new AStack[] { new ComparableStack(ModItems.grenade_if_generic, 1), new OreDictStack(P_RED.dust(), 1), }, new FluidStack[] { new FluidStack(ModForgeFluids.napalm, 500) }, 150);
 		makeRecipe(new ComparableStack(ModItems.grenade_shrapnel, 1), new AStack[] { new ComparableStack(ModItems.grenade_frag, 1), new ComparableStack(ModItems.pellet_buckshot, 1), new ComparableStack(ModItems.plate_welded_steel, 2), }, 150);
 		makeRecipe(new ComparableStack(ModItems.grenade_cluster, 1), new AStack[] { new ComparableStack(ModItems.grenade_frag, 1), new ComparableStack(ModItems.pellet_cluster, 1), new ComparableStack(ModItems.plate_welded_steel, 2), }, 200);
 		makeRecipe(new ComparableStack(ModItems.grenade_flare, 1), new AStack[] { new ComparableStack(ModItems.grenade_generic, 1), new ComparableStack(Items.GLOWSTONE_DUST, 1), new ComparableStack(ModItems.plate_welded_aluminium, 2), new OreDictStack(CS.ingot(), 1), }, 100);
@@ -1080,6 +1081,9 @@ public class AssemblerRecipes {
 		makeRecipe(new ComparableStack(ModItems.ammo_fuel_phosphorus, 1), new AStack[]{ new ComparableStack(ModItems.ammo_fuel_empty, 1), new OreDictStack(COAL.dust(), 6), new OreDictStack(P_WHITE.ingot(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 100);
 		makeRecipe(new ComparableStack(ModItems.ammo_fuel_vaporizer, 1), new AStack[]{ new ComparableStack(ModItems.ammo_fuel_empty, 1), new ComparableStack(ModItems.crystal_sulfur, 4), new OreDictStack(P_WHITE.ingot(), 4) }, new FluidStack[]{ new FluidStack(ModForgeFluids.napalm, 1000) }, 100);
 		makeRecipe(new ComparableStack(ModItems.gas_canister, 2), new AStack[]{ new OreDictStack(STEEL.plate(), 4), new OreDictStack(CU.plate(), 1) }, 100);
+
+		makeRecipe(new ComparableStack(ModItems.ammo_grenade_incendiary, 2), new AStack[] { new ComparableStack(ModItems.ammo_grenade, 2), new OreDictStack(P_RED.dust(), 1) }, new FluidStack[] { new FluidStack(ModForgeFluids.napalm, 250) }, 150);
+		makeRecipe(new ComparableStack(ModItems.ammo_rocket_incendiary, 1), new AStack[] { new ComparableStack(ModItems.ammo_rocket, 1), new OreDictStack(P_RED.dust(), 1) }, new FluidStack[] { new FluidStack(ModForgeFluids.napalm, 250) }, 150);
 
 		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 16), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.diesel, 3000) }, 100);
 		makeRecipe(new ComparableStack(ModItems.gun_immolator_ammo, 16), new AStack[]{ new OreDictStack(STEEL.plate(), 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.kerosene, 3000) }, 100);

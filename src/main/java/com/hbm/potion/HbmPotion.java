@@ -41,6 +41,8 @@ public class HbmPotion extends Potion {
 	public static HbmPotion phosphorus;
 	public static HbmPotion stability;
 	public static HbmPotion potionsickness;
+	public static HbmPotion napalm;
+	public static final int NAPALM_DURATION = 10 * 20;
 	
 	public HbmPotion(boolean isBad, int color, String name, int x, int y){
 		super(isBad, color);
@@ -61,6 +63,20 @@ public class HbmPotion extends Potion {
 		phosphorus = registerPotion(true, 0xFF3A00, "potion.hbm_phosphorus", 1, 1);
 		stability = registerPotion(false, 0xD0D0D0, "potion.hbm_stability", 2, 1);
 		potionsickness = registerPotion(false, 0xFF8080, "potion.hbm_potionsickness", 3, 1);
+		napalm = registerPotion(true, 0xFF6A00, "potion.hbm_napalm", 4, 1);
+	}
+
+	public static void applyNapalm(EntityLivingBase entity) {
+		if(entity == null || entity.world == null || entity.world.isRemote)
+			return;
+
+		PotionEffect current = entity.getActivePotionEffect(napalm);
+		if(current == null || current.getDuration() < NAPALM_DURATION - 20) {
+			int amplifier = current != null ? current.getAmplifier() : 0;
+			//Vanilla potion swirls are disabled; the handler emits smoke instead.
+			entity.addPotionEffect(new PotionEffect(napalm, NAPALM_DURATION, amplifier, false, false));
+		}
+		entity.setFire(3);
 	}
 
 	public static HbmPotion registerPotion(boolean isBad, int color, String name, int x, int y) {
@@ -144,6 +160,9 @@ public class HbmPotion extends Potion {
 				entity.addPotionEffect(new PotionEffect(MobEffects.NAUSEA, 8*20, 0));
 			}
 		}
+		if(this == napalm && !entity.world.isRemote && CompatibilityConfig.isWarDim(entity.world)) {
+			entity.setFire(3);
+		}
 	}
 
 	public boolean isReady(int par1, int par2) {
@@ -152,7 +171,7 @@ public class HbmPotion extends Potion {
 
 	        return par1 % 2 == 0;
 		}
-		if(this == radiation || this == radaway || this == telekinesis || this == phosphorus) {
+		if(this == radiation || this == radaway || this == telekinesis || this == phosphorus || this == napalm) {
 			
 			return true;
 		}

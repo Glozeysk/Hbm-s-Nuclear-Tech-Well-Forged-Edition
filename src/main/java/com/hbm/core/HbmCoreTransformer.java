@@ -13,6 +13,8 @@ public final class HbmCoreTransformer implements IClassTransformer {
                     FMLNetworkTransformer.transformNetworkDispatcher(name, transformedName, basicClass);
             case FMLNetworkTransformer.TARGET_PACKET ->
                     FMLNetworkTransformer.transformFMLProxyPacket(name, transformedName, basicClass);
+            case ParticleFlameTransformer.TARGET ->
+                    ParticleFlameTransformer.transform(name, transformedName, basicClass);
             default -> basicClass;
         };
     }

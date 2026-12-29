@@ -11,6 +11,7 @@ import com.hbm.entity.effect.EntityNukeTorex;
 import com.hbm.entity.logic.EntityBalefire;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
 import com.hbm.entity.logic.IChunkLoader;
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.explosion.ExplosionChaos;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.handler.MissileStruct;
@@ -426,6 +427,10 @@ public class EntityMissileCustom extends Entity implements IChunkLoader, IRadarD
 		case INC:
 			ExplosionLarge.explodeFire(world, posX, posY, posZ, strength, true, false, true);
 			ExplosionLarge.jolt(world, posX, posY, posZ, strength * 1.5, (int) (strength * 50), 0.25);
+			float napalmRadius = MathHelper.clamp(3.5F + strength * 0.15F, 5.0F, 11.0F);
+			int napalmLife = (int)MathHelper.clamp(180.0F + strength * 3.5F, 200.0F, 330.0F);
+			int napalmBlobs = (int)MathHelper.clamp(Math.round(strength / 3.5F), 5.0F, 18.0F);
+			EntityNapalmFire.spawnImpact(world, posX, posY, posZ, napalmRadius, napalmLife, napalmBlobs, 0.12D, 0.35D + strength * 0.005D, 0.35D, 0.75D);
 			break;
 		case CLUSTER:
 			break;

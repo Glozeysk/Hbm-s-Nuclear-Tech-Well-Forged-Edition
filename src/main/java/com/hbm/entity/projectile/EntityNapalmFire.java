@@ -4,11 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.config.CompatibilityConfig;
+import com.hbm.potion.HbmPotion;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -21,13 +26,14 @@ import net.minecraft.world.World;
  */
 public class EntityNapalmFire extends Entity {
 
-	public static final String STICKY_TAG = "hbmNapalmTicks";
-	public static final int MAX_STICKY_TICKS = 300;
 	public static final int MAX_NEARBY_PUDDLES = 10;
 	private static final double MERGE_RADIUS_SQ = 2.25D;
+	public static final DataParameter<Float> RADIUS = EntityDataManager.createKey(EntityNapalmFire.class, DataSerializers.FLOAT);
 
 	public int maxAge = 120;
 	public float radius = 1.25F;
+	/** Entity that left this patch as a trail; -1 means a normal puddle that affects everyone. */
+	public int ownerId = -1;
 
 	public EntityNapalmFire(World world) {
 		super(world);
@@ -47,6 +53,7 @@ public class EntityNapalmFire extends Entity {
 
 	@Override
 	protected void entityInit() {
+		this.getDataManager().register(RADIUS, 1.25F);
 	}
 
 	@Override
@@ -55,11 +62,15 @@ public class EntityNapalmFire extends Entity {
 
 		if(world.isRemote) {
 			if(world.rand.nextInt(3) == 0) {
-				double ox = (world.rand.nextDouble() - 0.5D) * radius * 1.6D;
-				double oz = (world.rand.nextDouble() - 0.5D) * radius * 1.6D;
-				world.spawnParticle(EnumParticleTypes.FLAME, posX + ox, posY + 0.08D + world.rand.nextDouble() * 0.25D, posZ + oz, 0.0D, 0.015D, 0.0D);
-				if(world.rand.nextInt(6) == 0) {
-					world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, posX + ox, posY + 0.15D, posZ + oz, 0.0D, 0.02D, 0.0D);
+				float renderRadius = this.getDataManager().get(RADIUS);
+				int count = renderRadius >= 3.0F ? 3 : (renderRadius >= 1.5F ? 2 : 1);
+				for(int i = 0; i < count; i++) {
+					double ox = (world.rand.nextDouble() - 0.5D) * renderRadius * 1.8D;
+					double oz = (world.rand.nextDouble() - 0.5D) * renderRadius * 1.8D;
+					world.spawnParticle(EnumParticleTypes.FLAME, posX + ox, posY + 0.08D + world.rand.nextDouble() * 0.25D, posZ + oz, 0.0D, 0.015D, 0.0D);
+					if(world.rand.nextInt(6) == 0) {
+						world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, posX + ox, posY + 0.15D, posZ + oz, 0.0D, 0.02D, 0.0D);
+					}
 				}
 			}
 			return;
@@ -82,9 +93,10 @@ public class EntityNapalmFire extends Entity {
 		for(EntityLivingBase target : targets) {
 			if(!target.isEntityAlive())
 				continue;
+			if(ownerId >= 0 && target.getEntityId() == ownerId)
+				continue;
 
-			target.setFire(3);
-			applySticky(target, 120);
+			HbmPotion.applyNapalm(target);
 		}
 	}
 
@@ -92,12 +104,15 @@ public class EntityNapalmFire extends Entity {
 	protected void readEntityFromNBT(NBTTagCompound nbt) {
 		this.maxAge = nbt.getInteger("maxAge");
 		this.radius = nbt.getFloat("radius");
+		this.getDataManager().set(RADIUS, this.radius);
+		this.ownerId = nbt.hasKey("ownerId") ? nbt.getInteger("ownerId") : -1;
 	}
 
 	@Override
 	protected void writeEntityToNBT(NBTTagCompound nbt) {
 		nbt.setInteger("maxAge", this.maxAge);
 		nbt.setFloat("radius", this.radius);
+		nbt.setInteger("ownerId", this.ownerId);
 	}
 
 	@Override
@@ -105,45 +120,105 @@ public class EntityNapalmFire extends Entity {
 		return false;
 	}
 
-	public static void applySticky(EntityLivingBase entity, int ticks) {
-		if(entity == null || entity.world == null || entity.world.isRemote || ticks <= 0)
-			return;
-
-		NBTTagCompound data = entity.getEntityData();
-		int current = data.getInteger(STICKY_TAG);
-		data.setInteger(STICKY_TAG, Math.min(MAX_STICKY_TICKS, Math.max(current, ticks)));
-		entity.setFire(Math.max(2, Math.min(20, (ticks + 19) / 20)));
-	}
-
-	private static EntityNapalmFire findMerge(List<EntityNapalmFire> candidates, double x, double y, double z) {
+	private static EntityNapalmFire findMerge(List<EntityNapalmFire> candidates, double x, double y, double z, int ownerId) {
 		for(EntityNapalmFire fire : candidates) {
-			if(fire.getDistanceSq(x, y, z) <= MERGE_RADIUS_SQ)
-				return fire;
+			if(fire.getDistanceSq(x, y, z) > MERGE_RADIUS_SQ)
+				continue;
+			//Different owners keep separate trail patches so neither owner refreshes on their own trail.
+			if(ownerId >= 0 && fire.ownerId >= 0 && fire.ownerId != ownerId)
+				continue;
+			return fire;
 		}
 		return null;
 	}
 
-	private static EntityNapalmFire trySpawn(World world, List<EntityNapalmFire> nearby, double x, double y, double z, int lifetime) {
-		EntityNapalmFire merge = findMerge(nearby, x, y, z);
+	private static EntityNapalmFire trySpawn(World world, List<EntityNapalmFire> nearby, double x, double y, double z, int lifetime, float radius, int ownerId) {
+		EntityNapalmFire merge = findMerge(nearby, x, y, z, ownerId);
 		if(merge != null) {
 			merge.maxAge = Math.max(merge.maxAge, merge.ticksExisted + lifetime);
+			merge.radius = Math.max(merge.radius, radius);
+			merge.getDataManager().set(RADIUS, merge.radius);
+			//A real puddle landing on a trail turns it into a normal puddle.
+			if(ownerId < 0)
+				merge.ownerId = -1;
 			return merge;
 		}
 		if(nearby.size() >= MAX_NEARBY_PUDDLES)
 			return null;
 
 		EntityNapalmFire fire = new EntityNapalmFire(world, x, y, z, lifetime);
+		fire.radius = radius;
+		fire.getDataManager().set(RADIUS, radius);
+		fire.ownerId = ownerId;
 		world.spawnEntity(fire);
 		nearby.add(fire);
 		return fire;
 	}
 
 	public static EntityNapalmFire spawnOrMerge(World world, double x, double y, double z, int lifetime) {
+		return spawnOrMerge(world, x, y, z, lifetime, 1.25F);
+	}
+
+	public static EntityNapalmFire spawnOrMerge(World world, double x, double y, double z, int lifetime, float radius) {
 		if(world == null || world.isRemote || !CompatibilityConfig.isWarDim(world))
 			return null;
 
 		List<EntityNapalmFire> nearby = world.getEntitiesWithinAABB(EntityNapalmFire.class, new AxisAlignedBB(x - 5.0D, y - 3.0D, z - 5.0D, x + 5.0D, y + 4.0D, z + 5.0D));
-		return trySpawn(world, new ArrayList<>(nearby), x, y, z, lifetime);
+		return trySpawn(world, new ArrayList<>(nearby), x, y, z, lifetime, radius, -1);
+	}
+
+	/** Sets a few vanilla fire blocks around a newly landed napalm puddle. */
+	public static void spawnLandingFire(World world, double x, double y, double z, int attempts, double spread) {
+		if(world == null || world.isRemote || !CompatibilityConfig.isWarDim(world) || attempts <= 0)
+			return;
+
+		for(int i = 0; i < attempts; i++) {
+			double angle = world.rand.nextDouble() * Math.PI * 2.0D;
+			double dist = world.rand.nextDouble() * spread;
+			double px = x + Math.cos(angle) * dist;
+			double pz = z + Math.sin(angle) * dist;
+			Double ground = findGround(world, px, y + 0.5D, pz);
+
+			if(ground == null)
+				continue;
+
+			BlockPos firePos = new BlockPos(MathHelper.floor(px), MathHelper.floor(ground), MathHelper.floor(pz));
+			if(world.isAirBlock(firePos) && world.getBlockState(firePos.down()).getMaterial().isSolid()) {
+				world.setBlockState(firePos, Blocks.FIRE.getDefaultState());
+			}
+		}
+	}
+
+	/**
+	 * Shared napalm explosion effect: a central puddle with landing fire plus a radial fan of napalm blobs.
+	 * Blob puddles automatically scale down to 75% of the central radius and 80% of its lifetime.
+	 */
+	public static void spawnImpact(World world, double x, double y, double z, float radius, int lifetime, int blobs,
+			double minSpeed, double maxSpeed, double minLift, double maxLift) {
+		if(world == null || world.isRemote || !CompatibilityConfig.isWarDim(world))
+			return;
+
+		Double ground = findGround(world, x, y + 0.5D, z);
+		double groundY = ground != null ? ground : y;
+
+		if(ground != null) {
+			spawnOrMerge(world, x, groundY + 0.05D, z, lifetime, radius);
+			spawnLandingFire(world, x, groundY + 0.05D, z, Math.max(2, Math.round(radius * 1.3F)), radius * 0.9D);
+		}
+
+		if(blobs > 0) {
+			float blobRadius = Math.max(0.75F, radius * 0.75F);
+			int blobLifetime = Math.max(60, Math.round(lifetime * 0.8F));
+			EntityNapalmBlob.scatter(world, x, groundY + 0.75D, z, blobs, minSpeed, maxSpeed, minLift, maxLift, blobRadius, blobLifetime);
+		}
+	}
+
+	public static EntityNapalmFire spawnTrail(World world, EntityLivingBase owner, double x, double y, double z, int lifetime) {
+		if(world == null || world.isRemote || !CompatibilityConfig.isWarDim(world) || owner == null)
+			return null;
+
+		List<EntityNapalmFire> nearby = world.getEntitiesWithinAABB(EntityNapalmFire.class, new AxisAlignedBB(x - 5.0D, y - 3.0D, z - 5.0D, x + 5.0D, y + 4.0D, z + 5.0D));
+		return trySpawn(world, new ArrayList<>(nearby), x, y, z, lifetime, 0.75F, owner.getEntityId());
 	}
 
 	/** Spawns a central patch plus several smaller patches scattered around the impact. */
@@ -156,7 +231,7 @@ public class EntityNapalmFire extends Entity {
 		if(nearby.size() >= MAX_NEARBY_PUDDLES)
 			return;
 
-		trySpawn(world, nearby, x, y, z, lifetime);
+		trySpawn(world, nearby, x, y, z, lifetime, 1.25F, -1);
 
 		int extra = 2 + world.rand.nextInt(2); // 2-3 smaller puddles
 		for(int i = 0; i < extra; i++) {
@@ -170,11 +245,11 @@ public class EntityNapalmFire extends Entity {
 				continue;
 
 			int patchLife = Math.max(60, lifetime - 40 - world.rand.nextInt(40));
-			trySpawn(world, nearby, px, ground + 0.05D, pz, patchLife);
+			trySpawn(world, nearby, px, ground + 0.05D, pz, patchLife, 1.0F, -1);
 		}
 	}
 
-	private static Double findGround(World world, double x, double startY, double z) {
+	public static Double findGround(World world, double x, double startY, double z) {
 		BlockPos start = new BlockPos(MathHelper.floor(x), MathHelper.floor(startY), MathHelper.floor(z));
 
 		for(int dy = 0; dy <= 5; dy++) {

@@ -1,5 +1,7 @@
 package com.hbm.entity.grenade;
 
+import com.hbm.entity.projectile.EntityNapalmFire;
+
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
@@ -29,6 +31,7 @@ public class EntityGrenadeGascan extends EntityGrenadeBase
         {
             this.setDead();
 			this.world.newExplosion(null, (float)this.posX, (float)this.posY, (float)this.posZ, 5.0F, true, false);
+			EntityNapalmFire.spawnImpact(world, posX, posY + 0.5D, posZ, 6.0F, 12 * 20, 0, 0.12D, 0.35D, 0.30D, 0.60D);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.hbm.entity.grenade;
 
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.explosion.ExplosionChaos;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.explosion.ExplosionThermo;
@@ -38,8 +39,9 @@ public class EntityGrenadeIFIncendiary extends EntityGrenadeBouncyBase {
     		ExplosionLarge.jolt(world, posX, posY, posZ, 5, 200, 0.25);
     		ExplosionLarge.explode(world, posX, posY, posZ, 5, true, true, true);
     		ExplosionThermo.setEntitiesOnFire(world, (int)posX, (int)posY, (int)posZ, 8);
-    		ExplosionChaos.flameDeath(world, new BlockPos((int)posX, (int)posY, (int)posZ), 15);
-    		ExplosionChaos.burn(world, new BlockPos((int)posX, (int)posY, (int)posZ), 10);
+    		ExplosionChaos.flameDeath(world, new BlockPos((int)posX, (int)posY, (int)posZ), 10);
+    		ExplosionChaos.burn(world, new BlockPos((int)posX, (int)posY, (int)posZ), 6);
+    		EntityNapalmFire.spawnImpact(world, posX, posY + 0.5D, posZ, 6.5F, 13 * 20, 8, 0.12D, 0.40D, 0.30D, 0.65D);
         }
     }
 

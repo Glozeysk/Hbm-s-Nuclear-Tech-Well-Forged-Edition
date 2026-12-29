@@ -90,6 +90,7 @@ public class ItemAmmo extends Item {
 			addFuelStats(list);
 		}
 		if(this == ModItems.ammo_fuel_napalm) {
+			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.napalm"));
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.damage"));
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.range"));
 			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.wear"));
@@ -350,6 +351,7 @@ public class ItemAmmo extends Item {
 		}
 		if(this == ModItems.ammo_rocket_incendiary) {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.incexplosive"));
+			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.napalm"));
 			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.wear"));
 		}
 		if(this == ModItems.ammo_rocket_shrapnel) {
@@ -395,6 +397,7 @@ public class ItemAmmo extends Item {
 		}
 		if(this == ModItems.ammo_grenade_incendiary) {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.incexplosive"));
+			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.napalm"));
 			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.wear"));
 		}
 		if(this == ModItems.ammo_grenade_toxic) {

@@ -76,7 +76,7 @@ public class ItemBombCaller extends Item {
 		RayTraceResult trace = Library.rayTrace(playerIn, 500, 1);
 		ItemStack stack = playerIn.getHeldItem(handIn);
 		boolean b = false;
-		if (trace.typeOfHit != Type.MISS && !world.isRemote) {
+		if (trace != null && trace.typeOfHit != Type.MISS && !world.isRemote) {
 
 			int x = trace.getBlockPos().getX();
 			int y = trace.getBlockPos().getY();
