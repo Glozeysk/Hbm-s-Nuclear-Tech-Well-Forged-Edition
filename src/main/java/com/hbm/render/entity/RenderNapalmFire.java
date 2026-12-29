@@ -40,7 +40,7 @@ import net.minecraft.world.World;
  */
 public class RenderNapalmFire {
 
-	private static final ResourceLocation NAPALM_FLUID_TEX = new ResourceLocation(RefStrings.MODID, "textures/blocks/forgefluid/napalm_still.png");
+	private static final ResourceLocation NAPALM_FLUID_TEX = new ResourceLocation(RefStrings.MODID, "textures/blocks/forgefluid/napalm_puddle.png");
 	private static final float FLUID_TILE = 0.8F;
 	private static final int MAX_CLIP_VERTS = 24;
 	private static final long BUILD_BUDGET_NANOS = 1_000_000L;

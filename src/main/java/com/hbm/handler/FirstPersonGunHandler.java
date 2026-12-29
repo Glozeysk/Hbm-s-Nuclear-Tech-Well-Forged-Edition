@@ -6,6 +6,7 @@ import org.lwjgl.util.vector.Vector4f;
 import com.hbm.animloader.AnimationWrapper;
 import com.hbm.animloader.AnimationWrapper.EndResult;
 import com.hbm.animloader.AnimationWrapper.EndType;
+import com.hbm.interfaces.IHoldableWeapon;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.ItemGunBase;
 import com.hbm.lib.HBMSoundHandler;
@@ -39,6 +40,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import com.hbm.render.model.IFirstPersonArmProvider;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -77,6 +79,39 @@ public class FirstPersonGunHandler {
 	private static final double[] ZERO = new double[]{0, 0, 0};
 	private static ModelPlayer classicModel;
 	private static ModelPlayer slimModel;
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void onRenderHand(RenderHandEvent event) {
+		Minecraft mc = Minecraft.getMinecraft();
+		EntityPlayer player = mc.player;
+		if(player == null || !player.isSneaking() || !mc.gameSettings.viewBobbing) return;
+
+		ItemStack main = player.getHeldItem(EnumHand.MAIN_HAND);
+		ItemStack off = player.getHeldItem(EnumHand.OFF_HAND);
+		if(!(main.getItem() instanceof IHoldableWeapon) && !(off.getItem() instanceof IHoldableWeapon)) return;
+
+		// While crouched, vanilla view bobbing makes the weapon rig and hands bob vertically.
+		// Keep normal standing/walking bobbing untouched and only stabilize the sneak pose.
+		cancelViewBobbing(player, event.getPartialTicks());
+	}
+
+	private static void cancelViewBobbing(EntityPlayer player, float partialTicks) {
+		float f = player.distanceWalkedModified - player.prevDistanceWalkedModified;
+		float f1 = -(player.distanceWalkedModified + f * partialTicks);
+		float f2 = player.prevCameraYaw + (player.cameraYaw - player.prevCameraYaw) * partialTicks;
+		float f3 = player.prevCameraPitch + (player.cameraPitch - player.prevCameraPitch) * partialTicks;
+
+		float tx = MathHelper.sin(f1 * (float) Math.PI) * f2 * 0.5F;
+		float ty = -Math.abs(MathHelper.cos(f1 * (float) Math.PI) * f2);
+		float roll = MathHelper.sin(f1 * (float) Math.PI) * f2 * 3.0F;
+		float pitch = Math.abs(MathHelper.cos(f1 * (float) Math.PI - 0.2F) * f2) * 5.0F;
+
+		// Inverse of EntityRenderer.applyBobbing.
+		GlStateManager.rotate(-f3, 1.0F, 0.0F, 0.0F);
+		GlStateManager.rotate(-pitch, 1.0F, 0.0F, 0.0F);
+		GlStateManager.rotate(-roll, 0.0F, 0.0F, 1.0F);
+		GlStateManager.translate(-tx, -ty, 0.0D);
+	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onRenderSpecificHand(RenderSpecificHandEvent event) {
@@ -181,6 +216,7 @@ public class FirstPersonGunHandler {
 		float bobX = MathHelper.sin(walk * 0.65F) * 0.014F * sprintBlend + MathHelper.sin(time * 0.055F) * 0.002F;
 		float bobY = -(Math.abs(MathHelper.cos(walk * 0.65F)) - 0.5F) * 0.016F * sprintBlend + MathHelper.cos(time * 0.045F) * 0.002F;
 		float bobRoll = MathHelper.sin(walk * 0.65F) * 1.6F * sprintBlend;
+		if(player.isSneaking()) bobY = 0.0F;
 
 		px += bobX;
 		py += bobY;
@@ -437,6 +473,7 @@ public class FirstPersonGunHandler {
 		float bobX = MathHelper.sin(walk * 0.65F) * 0.020F * sprintBlend + MathHelper.sin(time * 0.055F) * 0.0026F;
 		float bobY = -(Math.abs(MathHelper.cos(walk * 0.65F)) - 0.5F) * 0.023F * sprintBlend + MathHelper.cos(time * 0.045F) * 0.0026F;
 		float bobRoll = MathHelper.sin(walk * 0.65F) * 1.6F * sprintBlend;
+		if(player.isSneaking()) bobY = 0.0F;
 		px += bobX;
 		py += bobY;
 		roll += bobRoll;
