@@ -1,7 +1,10 @@
 package com.hbm.items.weapon;
 
 import java.util.List;
+import java.util.Locale;
 
+import com.hbm.handler.BulletConfigSyncingUtil;
+import com.hbm.handler.BulletConfiguration;
 import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 
@@ -83,10 +86,13 @@ public class ItemAmmo extends Item {
 		}
 
 		// FUEL
+		if(this == ModItems.ammo_fuel || this == ModItems.ammo_fuel_napalm || this == ModItems.ammo_fuel_phosphorus || this == ModItems.ammo_fuel_vaporizer || this == ModItems.ammo_fuel_gas) {
+			addFuelStats(list);
+		}
 		if(this == ModItems.ammo_fuel_napalm) {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.damage"));
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.range"));
-			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.highwear"));
+			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.wear"));
 		}
 		if(this == ModItems.ammo_fuel_phosphorus) {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.phosphor"));
@@ -95,7 +101,7 @@ public class ItemAmmo extends Item {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.accuracy"));
 			list.add(TextFormatting.YELLOW + "* " + I18nUtil.resolveKey("ammo.trait.warcrime"));
 			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.single"));
-			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.highwear"));
+			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.wear"));
 		}
 		if(this == ModItems.ammo_fuel_gas) {
 			list.add(TextFormatting.BLUE + "+ " + I18nUtil.resolveKey("ammo.trait.nograv"));
@@ -593,5 +599,34 @@ public class ItemAmmo extends Item {
 			list.add(TextFormatting.YELLOW + "* " + I18nUtil.resolveKey("ammo.trait.homing"));
 			list.add(TextFormatting.RED + "- " + I18nUtil.resolveKey("ammo.trait.nopen"));
 		}
+	}
+
+	private void addFuelStats(List<String> list) {
+		int configId;
+		if(this == ModItems.ammo_fuel) configId = BulletConfigSyncingUtil.FLAMER_NORMAL;
+		else if(this == ModItems.ammo_fuel_napalm) configId = BulletConfigSyncingUtil.FLAMER_NAPALM;
+		else if(this == ModItems.ammo_fuel_phosphorus) configId = BulletConfigSyncingUtil.FLAMER_WP;
+		else if(this == ModItems.ammo_fuel_vaporizer) configId = BulletConfigSyncingUtil.FLAMER_VAPORIZER;
+		else if(this == ModItems.ammo_fuel_gas) configId = BulletConfigSyncingUtil.FLAMER_GAS;
+		else return;
+
+		BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(configId);
+		if(cfg == null) return;
+
+		list.add(TextFormatting.GRAY + I18nUtil.resolveKey("ammo.trait.fuel.damage", formatRange(cfg.dmgMin, cfg.dmgMax), formatRange(cfg.bulletsMin, cfg.bulletsMax)));
+		list.add(TextFormatting.GRAY + I18nUtil.resolveKey("ammo.trait.fuel.total", formatNumber(cfg.dmgMin * cfg.bulletsMin), formatNumber(cfg.dmgMax * cfg.bulletsMax)));
+		list.add(TextFormatting.GRAY + I18nUtil.resolveKey("ammo.trait.fuel.range", String.valueOf(cfg.maxAge)));
+	}
+
+	private static String formatRange(float min, float max) {
+		String a = formatNumber(min);
+		String b = formatNumber(max);
+		return a.equals(b) ? a : a + "–" + b;
+	}
+
+	private static String formatNumber(float value) {
+		if(Math.abs(value - Math.round(value)) < 0.001F)
+			return String.valueOf(Math.round(value));
+		return String.format(Locale.ROOT, "%.1f", value);
 	}
 }

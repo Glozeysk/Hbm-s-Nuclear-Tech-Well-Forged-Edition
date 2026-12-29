@@ -193,6 +193,7 @@ import com.hbm.entity.projectile.EntityMinerBeam;
 import com.hbm.entity.projectile.EntityMiniMIRV;
 import com.hbm.entity.projectile.EntityMiniNuke;
 import com.hbm.entity.projectile.EntityModBeam;
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.entity.projectile.EntityOilSpill;
 import com.hbm.entity.projectile.EntityPlasmaBeam;
 import com.hbm.entity.projectile.EntityRBMKDebris;
@@ -829,6 +830,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityGasFlameFX.class, GasFlameRenderer.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocket.class, RenderRocket.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityFire.class, RenderFireProjectile.FACTORY);
+		RenderingRegistry.registerEntityRenderingHandler(EntityNapalmFire.class, RenderEmpty.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityAAShell.class, RenderAAShell.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityBomber.class, RenderBomber.FACTORY);
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileGeneric.class, RenderMissileGeneric.FACTORY);
@@ -2313,6 +2315,12 @@ public class ClientProxy extends ServerProxy {
 		ModItems.fluid_tank_full.setTileEntityItemStackRenderer(FluidTankRender.INSTANCE);
 		ModItems.fluid_barrel_full.setTileEntityItemStackRenderer(FluidBarrelRender.INSTANCE);
 		ModItems.canister_generic.setTileEntityItemStackRenderer(FluidCanisterRender.INSTANCE);
+		ModItems.ammo_fuel_empty.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
+		ModItems.ammo_fuel.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
+		ModItems.ammo_fuel_napalm.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
+		ModItems.ammo_fuel_phosphorus.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
+		ModItems.ammo_fuel_vaporizer.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
+		ModItems.ammo_fuel_gas.setTileEntityItemStackRenderer(new ItemRenderFlamerTank());
 		ModItems.forge_fluid_identifier.setTileEntityItemStackRenderer(FFIdentifierRender.INSTANCE);
 		ModItems.gun_revolver_nightmare.setTileEntityItemStackRenderer(new ItemRenderRevolverNightmare());
 		ModItems.gun_revolver_nightmare2.setTileEntityItemStackRenderer(new ItemRenderRevolverNightmare());

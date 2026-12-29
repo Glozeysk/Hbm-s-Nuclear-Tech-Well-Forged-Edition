@@ -262,6 +262,7 @@ public final class HBMSoundHandler {
 	public static SoundEvent arc_welder_loop_tig;
 	public static SoundEvent arc_welder_loop_vaw;
 	public static SoundEvent arc_welder_loop_ebw;
+	public static SoundEvent soldering_station_loop;
 
 	public static SoundEvent alarmHatch = registerBypass("alarm.hatch");
 	public static SoundEvent alarmAutopilot = registerBypass("alarm.autopilot");
@@ -550,6 +551,7 @@ public final class HBMSoundHandler {
 		arc_welder_loop_tig = register("block.arc_welder_loop_tig");
 		arc_welder_loop_vaw = register("block.arc_welder_loop_vaw");
 		arc_welder_loop_ebw = register("block.arc_welder_loop_ebw");
+		soldering_station_loop = register("block.soldering_station_loop");
 
 		geigerSounds = new SoundEvent[]{geiger1, geiger2, geiger3, geiger4, geiger5, geiger6, geiger7, geiger8};
 		voiceSounds = new SoundEvent[]{voices1, voices2, voices3, voices4, voices5, voices6, voices7, voices8};

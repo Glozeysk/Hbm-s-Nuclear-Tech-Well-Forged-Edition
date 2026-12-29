@@ -8,8 +8,11 @@ import com.hbm.inventory.SolderingRecipes.SolderingRecipe;
 import com.hbm.inventory.UpgradeManager;
 import com.hbm.items.machine.ItemMachineUpgrade.UpgradeType;
 import com.hbm.lib.ForgeDirection;
+import com.hbm.lib.HBMSoundHandler;
 import com.hbm.lib.Library;
+import com.hbm.main.MainRegistry;
 import com.hbm.packet.AuxParticlePacketNT;
+import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.TileEntityMachineBase;
 
 import api.hbm.energy.IEnergyUser;
@@ -19,6 +22,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.Fluid;
@@ -44,10 +48,12 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 	public long consumption;
 	public int progress;
 	public int processTime = 1;
+	public boolean active = false;
 	public FluidTank tank;
 	public ItemStack display = ItemStack.EMPTY;
 
 	private final UpgradeManager upgradeManager = new UpgradeManager();
+	private AudioWrapper audio;
 	private AxisAlignedBB bb = null;
 
 	public TileEntityMachineSolderingStation() {
@@ -80,6 +86,7 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 			int overdrive = Math.min(upgradeManager.getLevel(UpgradeType.OVERDRIVE), 3);
 
 			long intendedMaxPower;
+			boolean isActive = false;
 
 			if(recipe != null) {
 				this.processTime = Math.max(recipe.duration - (recipe.duration * speed / 6) + (recipe.duration * powerSaving / 3), 1);
@@ -89,6 +96,7 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 				intendedMaxPower = consumption * 20;
 
 				if(canProcess(recipe)) {
+					isActive = true;
 					this.progress += 1 + overdrive;
 					this.power -= this.consumption;
 
@@ -120,8 +128,45 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 
 			//the buffer follows the recipe, but never deletes charge that is already stored
 			this.maxPower = Math.max(intendedMaxPower, power);
+			this.active = isActive;
 
 			this.networkPackNT(25);
+
+		} else {
+
+			float volume = this.getVolume(2);
+
+			if(this.active && volume > 0) {
+				if(this.audio == null) {
+					this.audio = MainRegistry.proxy.getLoopedSound(HBMSoundHandler.soldering_station_loop, SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), volume, 1.0F);
+					this.audio.updateRange(16F);
+					this.audio.startSound();
+				}
+				this.audio.updateVolume(volume);
+				this.audio.updatePitch(1.0F);
+			} else if(this.audio != null) {
+				this.audio.stopSound();
+				this.audio = null;
+			}
+		}
+	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		stopAudio();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		stopAudio();
+	}
+
+	private void stopAudio() {
+		if(this.audio != null) {
+			this.audio.stopSound();
+			this.audio = null;
 		}
 	}
 
@@ -206,6 +251,7 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 		buf.writeLong(consumption);
 		buf.writeInt(progress);
 		buf.writeInt(processTime);
+		buf.writeBoolean(active);
 
 		FluidStack stored = tank.getFluid();
 		if(stored != null && stored.amount > 0) {
@@ -233,6 +279,7 @@ public class TileEntityMachineSolderingStation extends TileEntityMachineBase imp
 		this.consumption = buf.readLong();
 		this.progress = buf.readInt();
 		this.processTime = buf.readInt();
+		this.active = buf.readBoolean();
 
 		if(buf.readBoolean()) {
 			Fluid fluid = FluidRegistry.getFluid(ByteBufUtils.readUTF8String(buf));

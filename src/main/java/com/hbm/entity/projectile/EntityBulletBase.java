@@ -1,6 +1,7 @@
 package com.hbm.entity.projectile;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -75,9 +76,16 @@ public class EntityBulletBase extends Entity implements IProjectile {
 	public EntityLivingBase shooter;
 	public float overrideDamage;
 	public int overrideMaxAge = -1;
+	public int overrideSticky = 0;
 
 	public BulletConfiguration getConfig() {
 		return config;
+	}
+
+	public int getStickyTicks() {
+		if(overrideSticky > 0)
+			return overrideSticky;
+		return config != null ? config.stickyTicks : 0;
 	}
 	
 	public EntityBulletBase(World world) {
@@ -276,6 +284,9 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		Entity victim = null;
 		RayTraceResult victimResult = null;
 		List<Entity> list = this.world.getEntitiesWithinAABBExcludingEntity(this, this.getEntityBoundingBox().grow(Math.abs(this.motionX * this.config.velocity), Math.abs(this.motionY * this.config.velocity), Math.abs(this.motionZ * this.config.velocity)).grow(1.0D));
+		List<EntityLivingBase> stickyVictims = null;
+		if(getStickyTicks() > 0 && !this.world.isRemote && CompatibilityConfig.isWarDim(this.world))
+			stickyVictims = new ArrayList<>();
 
 		double d0 = 0.0D;
 		int i;
@@ -290,6 +301,9 @@ public class EntityBulletBase extends Entity implements IProjectile {
 				RayTraceResult movingobjectposition1 = axisalignedbb1.calculateIntercept(vecOrigin, vecDestination);
 
 				if (movingobjectposition1 != null && movingobjectposition1.typeOfHit != Type.MISS) {
+					if(stickyVictims != null && entity1 instanceof EntityLivingBase && !stickyVictims.contains(entity1))
+						stickyVictims.add((EntityLivingBase) entity1);
+
 					double d1 = vecOrigin.distanceTo(movingobjectposition1.hitVec);
 					if (d1 < d0 || d0 == 0.0D) {
 						victim = entity1;
@@ -298,6 +312,14 @@ public class EntityBulletBase extends Entity implements IProjectile {
 					}
 				}
 			}
+		}
+
+		//Sticky projectiles coat every entity they pass through, including penetrative shots
+		//whose normal damage is ignored or which cross several mobs in one tick.
+		if(stickyVictims != null && !stickyVictims.isEmpty()) {
+			int stickyTicks = getStickyTicks();
+			for(EntityLivingBase stickyVictim : stickyVictims)
+				EntityNapalmFire.applySticky(stickyVictim, stickyTicks);
 		}
 
 		if (victim != null) {
@@ -526,6 +548,14 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		if(!CompatibilityConfig.isWarDim(world)){
 			return;
 		}
+
+		int stickyTicks = getStickyTicks();
+		if(stickyTicks > 0 && !this.world.isRemote) {
+			double hitX = hit != null && hit.hitVec != null ? hit.hitVec.x : pos.getX() + 0.5D;
+			double hitY = hit != null && hit.hitVec != null ? hit.hitVec.y : pos.getY() + 0.5D;
+			double hitZ = hit != null && hit.hitVec != null ? hit.hitVec.z : pos.getZ() + 0.5D;
+			EntityNapalmFire.spawnBurst(world, hitX, hitY + 0.05D, hitZ, Math.min(160, Math.max(80, stickyTicks)));
+		}
 		if (config.incendiary > 0 && !this.world.isRemote) {
 			if (world.rand.nextInt(3) == 0 && world.getBlockState(new BlockPos((int) posX, (int) posY, (int) posZ)).getBlock() == Blocks.AIR)
 				world.setBlockState(new BlockPos((int) posX, (int) posY, (int) posZ), Blocks.FIRE.getDefaultState());
@@ -650,6 +680,11 @@ public class EntityBulletBase extends Entity implements IProjectile {
 			e.setFire(config.incendiary);
 		}
 
+		int stickyTicks = getStickyTicks();
+		if (stickyTicks > 0 && !world.isRemote && e instanceof EntityLivingBase) {
+			EntityNapalmFire.applySticky((EntityLivingBase) e, stickyTicks);
+		}
+
 		if (config.leadChance > 0 && !world.isRemote && world.rand.nextInt(100) < config.leadChance && e instanceof EntityLivingBase) {
 			((EntityLivingBase) e).addPotionEffect(new PotionEffect(HbmPotion.lead, 10 * 20, 0));
 		}
@@ -697,6 +732,7 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		this.getDataManager().set(TRAIL, this.config.trail);
 		
 		this.overrideDamage = nbt.getFloat("damage");
+		this.overrideSticky = nbt.getInteger("sticky");
 	}
 
 	@Override
@@ -704,5 +740,6 @@ public class EntityBulletBase extends Entity implements IProjectile {
 		nbt.setInteger("config", this.getDataManager().get(BULLETCONFIG));
 		nbt.setInteger("overrideStyle", this.getDataManager().get(STYLE));
 		nbt.setFloat("damage", this.overrideDamage);
+		nbt.setInteger("sticky", this.overrideSticky);
 	}
 }

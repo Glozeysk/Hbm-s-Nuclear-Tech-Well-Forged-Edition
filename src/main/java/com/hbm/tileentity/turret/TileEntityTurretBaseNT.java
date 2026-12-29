@@ -339,6 +339,10 @@ public abstract class TileEntityTurretBaseNT extends TileEntityMachineBase imple
 	}
 
 	public void spawnBullet(BulletConfiguration bullet, float overrideDamage) {
+		spawnBullet(bullet, overrideDamage, 0);
+	}
+
+	public void spawnBullet(BulletConfiguration bullet, float overrideDamage, int overrideSticky) {
 		Vec3 pos = new Vec3(this.getTurretPos());
 		Vec3 vec = Vec3.createVectorHelper(this.getBarrelLength(), 0, 0);
 		vec.rotateAroundZ((float) -this.rotationPitch);
@@ -348,6 +352,8 @@ public abstract class TileEntityTurretBaseNT extends TileEntityMachineBase imple
 		proj.setPositionAndRotation(pos.xCoord + vec.xCoord, pos.yCoord + vec.yCoord, pos.zCoord + vec.zCoord, 0.0F, 0.0F);
 		if(overrideDamage > 0)
 			proj.overrideDamage = overrideDamage;
+		if(overrideSticky > 0)
+			proj.overrideSticky = overrideSticky;
 
 		proj.shoot(vec.xCoord, vec.yCoord, vec.zCoord, bullet.velocity, bullet.spread);
 		world.spawnEntity(proj);

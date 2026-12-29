@@ -335,6 +335,7 @@ public class GunEnergyFactory {
 		bullet.dmgMin = 4;
 		bullet.dmgMax = 6;
 		bullet.maxAge = 200;
+		bullet.stickyTicks = 200;
 
 		return bullet;
 	}

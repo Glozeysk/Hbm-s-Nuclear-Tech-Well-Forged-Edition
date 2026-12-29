@@ -29,7 +29,7 @@ import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class TileEntityMachineFractionTower extends TileEntityLoadedBase implements IBufPacketReceiver, ITickable, IFluidHandler {
+public class TileEntityMachineFractionTower extends TileEntityLoadedBase implements IBufPacketReceiver, ITickable, IFluidHandler, IHeatSource {
 	
 	public FluidTank[] tanks;
 	public Fluid[] types;
@@ -65,6 +65,16 @@ public class TileEntityMachineFractionTower extends TileEntityLoadedBase impleme
 				tanks[idx].setFluid(null);
 			}
 		}
+	}
+
+	@Override
+	public int getHeatStored() {
+		return this.heat;
+	}
+
+	@Override
+	public void useUpHeat(int heat) {
+		this.heat = Math.max(0, this.heat - heat);
 	}
 	
 	@Override

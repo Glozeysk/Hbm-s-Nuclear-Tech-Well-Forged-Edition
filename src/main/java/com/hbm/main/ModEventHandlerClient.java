@@ -556,6 +556,12 @@ public class ModEventHandlerClient {
 		swapModelsNoGui(ModItems.gun_mp40, reg);
 		swapModels(ModItems.cell, reg);
 		swapModels(ModItems.gas_canister, reg);
+		swapModels(ModItems.ammo_fuel_empty, reg);
+		swapModels(ModItems.ammo_fuel, reg);
+		swapModels(ModItems.ammo_fuel_napalm, reg);
+		swapModels(ModItems.ammo_fuel_phosphorus, reg);
+		swapModels(ModItems.ammo_fuel_vaporizer, reg);
+		swapModels(ModItems.ammo_fuel_gas, reg);
 		swapModelsNoGui(ModItems.multitool_dig, reg);
 		swapModelsNoGui(ModItems.multitool_silk, reg);
 		swapModelsNoGui(ModItems.multitool_ext, reg);

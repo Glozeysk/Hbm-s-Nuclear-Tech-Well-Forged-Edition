@@ -11,6 +11,7 @@ import com.hbm.capability.HbmLivingProps.ContaminationEffect;
 import com.hbm.config.CompatibilityConfig;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
+import com.hbm.entity.projectile.EntityNapalmFire;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.lib.ModDamageSource;
@@ -61,6 +62,8 @@ public class EntityEffectHandler {
 				props.saveNBTData(data);
 				PacketDispatcher.wrapper.sendTo(new ExtPropPacket(data), (EntityPlayerMP) entity);
 			}
+
+			handleNapalm(entity);
 		}
 		
 		handleContamination(entity);
@@ -70,6 +73,64 @@ public class EntityEffectHandler {
 		handleLungDisease(entity);
 	}
 	
+	private static void handleNapalm(EntityLivingBase entity) {
+		NBTTagCompound data = entity.getEntityData();
+		int ticks = data.getInteger(EntityNapalmFire.STICKY_TAG);
+		if(ticks <= 0)
+			return;
+
+		if(CompatibilityConfig.isWarDim(entity.world)) {
+			//Napalm coating only keeps the target ignited; it does not deal direct damage.
+			if(entity.ticksExisted % 5 == 0)
+				entity.setFire(1);
+
+			//Show the sticky fuel burning directly on the coated entity.
+			if(entity.ticksExisted % 10 == 0) {
+				boolean hasNearbyPlayer = false;
+				for(EntityPlayer player : entity.world.playerEntities) {
+					if(player.getDistanceSq(entity) <= 32.0D * 32.0D) {
+						hasNearbyPlayer = true;
+						break;
+					}
+				}
+				if(hasNearbyPlayer) {
+					NBTTagCompound fx = new NBTTagCompound();
+					fx.setString("type", "vanillaburst");
+					fx.setString("mode", "flame");
+					fx.setInteger("count", 2);
+					fx.setDouble("motion", 0.02D);
+					PacketThreading.createAllAroundThreadedPacket(
+							new AuxParticlePacketNT(fx, entity.posX, entity.posY + entity.height * 0.5D, entity.posZ),
+							new TargetPoint(entity.dimension, entity.posX, entity.posY, entity.posZ, 32));
+				}
+			}
+
+			//Coated entities leave small burning trails while walking on ground.
+			if(entity.onGround && !entity.isInWater() && entity.world.getTotalWorldTime() % 15 == 0) {
+				boolean hasTrail = data.hasKey("hbmNapalmTrailX");
+				double dx = entity.posX - data.getDouble("hbmNapalmTrailX");
+				double dz = entity.posZ - data.getDouble("hbmNapalmTrailZ");
+
+				if(!hasTrail || dx * dx + dz * dz >= 0.5625D) {
+					EntityNapalmFire.spawnOrMerge(entity.world, entity.posX, entity.posY + 0.05D, entity.posZ, 60);
+					data.setDouble("hbmNapalmTrailX", entity.posX);
+					data.setDouble("hbmNapalmTrailY", entity.posY);
+					data.setDouble("hbmNapalmTrailZ", entity.posZ);
+				}
+			}
+		}
+
+		ticks--;
+		if(ticks <= 0) {
+			data.removeTag(EntityNapalmFire.STICKY_TAG);
+			data.removeTag("hbmNapalmTrailX");
+			data.removeTag("hbmNapalmTrailY");
+			data.removeTag("hbmNapalmTrailZ");
+		} else {
+			data.setInteger(EntityNapalmFire.STICKY_TAG, ticks);
+		}
+	}
+
 	private static void handleContamination(EntityLivingBase entity) {
 		
 		if(entity.world.isRemote)

@@ -48,6 +48,7 @@
     "block.arc_welder_loop_tig": {"category": "block", "sounds": [{"name": "hbm:block/arc_welder_loop_tig", "stream": false}]},
     "block.arc_welder_loop_vaw": {"category": "block", "sounds": [{"name": "hbm:block/arc_welder_loop_vaw", "stream": false}]},
     "block.arc_welder_loop_ebw": {"category": "block", "sounds": [{"name": "hbm:block/arc_welder_loop_ebw", "stream": false}]},
+    "block.soldering_station_loop": {"category": "block", "sounds": [{"name": "hbm:block/soldering_station_loop", "stream": false}]},
 
 	"item.techBleep": {"category": "player", "sounds": [{"name": "hbm:tool/techBleep", "stream": false}]},
     "item.techBoop": {"category": "player", "sounds": [{"name": "hbm:tool/techBoop", "stream": false}]},

@@ -59,6 +59,8 @@ public class BulletConfiguration {
 	// bullet effects
 	public List<PotionEffect> effects;
 	public int incendiary;
+	// napalm coating duration applied to entities and left as a fire patch on ground
+	public int stickyTicks = 0;
 	public int emp;
 	public boolean blockDamage = true;
 	public float explosive;

@@ -57,7 +57,7 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 		FUEL_DAMAGE.put(ModForgeFluids.biofuel, 3.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.ethanol, 2.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.napalm, 10.0F);
-		FUEL_DAMAGE.put(ModForgeFluids.chlorine, 2.0F);
+		FUEL_DAMAGE.put(ModForgeFluids.chlorine, 0.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.nitan, 15.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.sparkfuel, 30.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.balefire, 22.0F);
@@ -81,6 +81,10 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 			return 0F;
 		Float damage = FUEL_DAMAGE.get(fluid);
 		return damage != null ? damage : 0F;
+	}
+
+	public static int getStickyTicksForFluid(Fluid fluid) {
+		return fluid == ModForgeFluids.napalm ? 200 : 0;
 	}
 	
 	@Override
@@ -131,7 +135,7 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 			Fluid fluid = tank.getFluid().getFluid();
 			boolean chlorine = fluid == ModForgeFluids.chlorine;
 			BulletConfiguration conf = BulletConfigSyncingUtil.pullConfig(chlorine ? BulletConfigSyncingUtil.FLAMER_GAS : BulletConfigSyncingUtil.FLA_NORMAL);
-			this.spawnBullet(conf, getDamageForFluid(fluid));
+			this.spawnBullet(conf, getDamageForFluid(fluid), getStickyTicksForFluid(fluid));
 			this.tank.drainInternal(drain, true);
 			
 			Vec3 pos = new Vec3(this.getTurretPos());
