@@ -49,12 +49,14 @@ import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.RayTraceResult.Type;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -550,11 +552,14 @@ public class EntityBulletBase extends Entity implements IProjectile {
 
 		int stickyTicks = getStickyTicks();
 		if(stickyTicks > 0 && !this.world.isRemote) {
+			EnumFacing face = hit != null && hit.sideHit != null ? hit.sideHit : EnumFacing.UP;
+			Vec3i normal = face.getDirectionVec();
 			double hitX = hit != null && hit.hitVec != null ? hit.hitVec.x : pos.getX() + 0.5D;
 			double hitY = hit != null && hit.hitVec != null ? hit.hitVec.y : pos.getY() + 0.5D;
 			double hitZ = hit != null && hit.hitVec != null ? hit.hitVec.z : pos.getZ() + 0.5D;
 			//A flamethrower stream leaves a narrow burning trail, not a multi-puddle burst per projectile.
-			EntityNapalmFire.spawnOrMerge(world, hitX, hitY + 0.05D, hitZ, Math.min(140, Math.max(80, stickyTicks)), 0.95F);
+			EntityNapalmFire.spawnOrMerge(world, hitX + normal.getX() * 0.05D, hitY + normal.getY() * 0.05D, hitZ + normal.getZ() * 0.05D,
+					Math.min(140, Math.max(80, stickyTicks)), 0.95F, face.getIndex());
 		}
 		if (config.incendiary > 0 && !this.world.isRemote) {
 			if (world.rand.nextInt(3) == 0 && world.getBlockState(new BlockPos((int) posX, (int) posY, (int) posZ)).getBlock() == Blocks.AIR)

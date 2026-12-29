@@ -10,10 +10,13 @@ import com.hbm.handler.BulletConfiguration;
 import com.hbm.handler.GunConfiguration;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.interfaces.IBulletImpactBehavior;
+import com.hbm.interfaces.IBulletUpdateBehavior;
 import com.hbm.items.ModItems;
 import com.hbm.lib.HBMSoundHandler;
+import com.hbm.main.MainRegistry;
 import com.hbm.packet.AuxParticlePacketNT;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.particle.helper.FlameCreator;
 import com.hbm.potion.HbmPotion;
 import com.hbm.render.anim.BusAnimation;
 import com.hbm.render.anim.BusAnimationKeyframe;
@@ -21,6 +24,7 @@ import com.hbm.render.anim.BusAnimationSequence;
 import com.hbm.render.anim.HbmAnimations.AnimType;
 import com.hbm.render.misc.RenderScreenOverlay.Crosshair;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
@@ -287,43 +291,40 @@ public class GunEnergyFactory {
 		bullet.doesBreakGlass = false;
 		bullet.style = BulletConfiguration.STYLE_NONE;
 		bullet.plink = BulletConfiguration.PLINK_NONE;
-		bullet.vPFX = "flame";
+		bullet.vPFX = "";
 		bullet.incendiary = 10;
+		bullet.bUpdate = createFlameUpdate(8);
 
 		bullet.bImpact = new IBulletImpactBehavior() {
 
 			@Override
 			public void behaveBlockHit(EntityBulletBase bullet, int x, int y, int z) {
 
-				NBTTagCompound data = new NBTTagCompound();
-				data.setString("type", "vanillaburst");
-				data.setString("mode", "flame");
-				data.setInteger("count", 15);
-				data.setDouble("motion", 0.1D);
+				NBTTagCompound data = FlameCreator.makeEffectData(FlameCreator.META_FIRE, 8, 0.12D, 0.65F);
 
-				/*
-				 * java.lang.NullPointerException
-				 *	at cpw.mods.fml.common.network.FMLOutboundHandler$OutboundTarget$7.selectNetworks(FMLOutboundHandler.java:193)
-				 *	at cpw.mods.fml.common.network.FMLOutboundHandler.write(FMLOutboundHandler.java:273)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.invokeWrite(DefaultChannelHandlerContext.java:644)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.write(DefaultChannelHandlerContext.java:698)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.write(DefaultChannelHandlerContext.java:637)
-				 *	at io.netty.handler.codec.MessageToMessageEncoder.write(MessageToMessageEncoder.java:115)
-				 *	at io.netty.handler.codec.MessageToMessageCodec.write(MessageToMessageCodec.java:116)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.invokeWrite(DefaultChannelHandlerContext.java:644)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.write(DefaultChannelHandlerContext.java:698)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.writeAndFlush(DefaultChannelHandlerContext.java:688)
-				 *	at io.netty.channel.DefaultChannelHandlerContext.writeAndFlush(DefaultChannelHandlerContext.java:717)
-				 *	at io.netty.channel.DefaultChannelPipeline.writeAndFlush(DefaultChannelPipeline.java:893)
-				 *	at io.netty.channel.AbstractChannel.writeAndFlush(AbstractChannel.java:239)
-				 *	at cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper.sendToAllAround(SimpleNetworkWrapper.java:210)
-				 *	at com.hbm.handler.guncfg.GunEnergyFactory$1.behaveBlockHit(GunEnergyFactory.java:150)
-				 */
 				PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(data, bullet.posX, bullet.posY, bullet.posZ), new TargetPoint(bullet.dimension, bullet.posX, bullet.posY, bullet.posZ, 50));
 			}
 		};
 
 		return bullet;
+	}
+
+	private static IBulletUpdateBehavior createFlameUpdate(final int modulo) {
+
+		return new IBulletUpdateBehavior() {
+
+			@Override
+			public void behaveUpdate(EntityBulletBase bullet) {
+
+				if(!bullet.world.isRemote) return;
+				if(modulo > 1 && (bullet.ticksExisted + bullet.getEntityId()) % modulo != 0) return;
+
+				EntityPlayer player = MainRegistry.proxy.me();
+				if(player == null || player.getDistanceSq(bullet) > 100D * 100D) return;
+
+				FlameCreator.composeEffectClient(bullet.world, bullet.posX, bullet.posY - 0.125D, bullet.posZ, FlameCreator.META_FIRE);
+			}
+		};
 	}
 
 	public static BulletConfiguration getNapalmConfig() {
@@ -353,6 +354,7 @@ public class GunEnergyFactory {
 		bullet.dmgMax = 6;
 		bullet.maxAge = 200;
 		bullet.vPFX = "smoke";
+		bullet.bUpdate = null;
 
 		bullet.bImpact = BulletConfigFactory.getPhosphorousEffect(5, 60 * 20, 25, 0.25, 0.1F);
 
@@ -371,7 +373,6 @@ public class GunEnergyFactory {
 		bullet.dmgMin = 6;
 		bullet.dmgMax = 10;
 		bullet.maxAge = 15;
-		bullet.vPFX = "flame";
 		bullet.incendiary = 0;
 
 		PotionEffect eff = new PotionEffect(HbmPotion.phosphorus, 20 * 20, 0, true, false);
@@ -395,6 +396,7 @@ public class GunEnergyFactory {
 		bullet.dmgMin = 0;
 		bullet.dmgMax = 0;
 		bullet.vPFX = "chlorinecloud";
+		bullet.bUpdate = null;
 		bullet.incendiary = 0;
 
 		bullet.bImpact = BulletConfigFactory.getGasEffect(5, 60 * 20);
@@ -444,6 +446,7 @@ public class GunEnergyFactory {
 		BulletConfiguration bullet = getFlameConfig();
 		bullet.spread *= 2F;
 		bullet.gravity = 0.0025D;
+		bullet.bUpdate = createFlameUpdate(6);
 		return bullet;
 	}
 

@@ -219,6 +219,7 @@ import com.hbm.particle.ParticleCoolingTower;
 import com.hbm.particle.ParticleDecal;
 import com.hbm.particle.ParticleDigammaSmoke;
 import com.hbm.particle.ParticleExSmoke;
+import com.hbm.particle.ParticleFlamethrower;
 import com.hbm.particle.ParticleGiblet;
 import com.hbm.particle.ParticleHadron;
 import com.hbm.particle.ParticleHaze;
@@ -1235,6 +1236,24 @@ public class ClientProxy extends ServerProxy {
 		double x = data.getDouble("posX");
 		double y = data.getDouble("posY");
 		double z = data.getDouble("posZ");
+		
+		if("flamethrower".equals(type)) {
+			
+			int meta = data.hasKey("meta") ? data.getInteger("meta") : 0;
+			int count = Math.max(1, data.hasKey("count") ? data.getInteger("count") : 1);
+			double spread = data.getDouble("spread");
+			float scale = data.hasKey("scale") ? data.getFloat("scale") : 0.5F;
+			
+			for(int i = 0; i < count; i++) {
+				double ox = spread > 0D ? rand.nextGaussian() * spread : 0D;
+				double oy = spread > 0D ? rand.nextGaussian() * spread : 0D;
+				double oz = spread > 0D ? rand.nextGaussian() * spread : 0D;
+				ParticleFlamethrower fx = new ParticleFlamethrower(world, x + ox, y + oy, z + oz, meta);
+				fx.setScale(scale);
+				Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+			}
+			return;
+		}
 		
 		if("smoke".equals(type)) {
 			

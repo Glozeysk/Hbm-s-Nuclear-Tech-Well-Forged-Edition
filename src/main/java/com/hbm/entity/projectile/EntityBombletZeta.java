@@ -69,7 +69,7 @@ public class EntityBombletZeta extends EntityThrowable implements IConstantRende
     				ExplosionChaos.burn(world, pos, 4);
     	        	world.playSound(x, y, z, HBMSoundHandler.bombDet, SoundCategory.HOSTILE, 25.0F, 1.0F, true);
 
-    	        	EntityNapalmFire.spawnImpact(world, x, y + 0.5D, z, 6.0F, 15 * 20, 8 + rand.nextInt(5), 0.10D, 0.45D, 0.35D, 0.75D);
+    	        	EntityNapalmFire.spawnImpact(world, x, y + 0.5D, z, 4.0F, 15 * 20, 6 + rand.nextInt(4), 0.10D, 0.45D, 0.35D, 0.75D);
 
     	        	for(int i = 0; i < 3; i++)
     	        		ExplosionLarge.spawnBurst(world, x, this.posY + 1.0F, z, rand.nextInt(10) + 15, rand.nextFloat() * 2 + 2);

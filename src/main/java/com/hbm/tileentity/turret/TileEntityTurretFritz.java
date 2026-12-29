@@ -16,6 +16,7 @@ import com.hbm.lib.HBMSoundHandler;
 import com.hbm.packet.AuxParticlePacketNT;
 import com.hbm.packet.FluidTankPacket;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.particle.helper.FlameCreator;
 import com.hbm.render.amlfrom1710.Vec3;
 
 import net.minecraft.item.ItemStack;
@@ -145,11 +146,16 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 			
 			world.playSound(null, this.pos.getX(), this.pos.getY(), this.pos.getZ(), HBMSoundHandler.flamethrowerShoot, SoundCategory.BLOCKS, 2F, 1F + world.rand.nextFloat() * 0.5F);
 			
-			NBTTagCompound data = new NBTTagCompound();
-			data.setString("type", "vanillaburst");
-			data.setString("mode", chlorine ? "chlorinecloud" : "flame");
-			data.setInteger("count", 2);
-			data.setDouble("motion", 0.025D);
+			NBTTagCompound data;
+			if(chlorine) {
+				data = new NBTTagCompound();
+				data.setString("type", "vanillaburst");
+				data.setString("mode", "chlorinecloud");
+				data.setInteger("count", 2);
+				data.setDouble("motion", 0.025D);
+			} else {
+				data = FlameCreator.makeEffectData(FlameCreator.META_FIRE, 1, 0.02D, 0.5F);
+			}
 			PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(data, pos.xCoord + vec.xCoord, pos.yCoord + vec.yCoord, pos.zCoord + vec.zCoord), new TargetPoint(world.provider.getDimension(), this.pos.getX(), this.pos.getY(), this.pos.getZ(), 50));
 		}
 	}

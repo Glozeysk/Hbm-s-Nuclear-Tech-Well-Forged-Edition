@@ -86,6 +86,12 @@ public class EntityEffectHandler {
 		}
 
 		if(CompatibilityConfig.isWarDim(entity.world)) {
+			if(!entity.world.isRemote && entity.isEntityAlive()
+					&& (entity.ticksExisted + entity.getEntityId()) % HbmPotion.NAPALM_BURN_INTERVAL == 0) {
+				entity.hurtResistantTime = 0;
+				entity.attackEntityFrom(ModDamageSource.napalm, HbmPotion.NAPALM_BURN_DAMAGE);
+			}
+
 			//Smoke rising from the coated entity replaces the vanilla potion swirl particles.
 			if(entity.ticksExisted % 10 == 0) {
 				boolean hasNearbyPlayer = false;

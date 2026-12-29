@@ -6,8 +6,10 @@ import com.hbm.potion.HbmPotion;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 
 /**
@@ -71,14 +73,21 @@ public class EntityNapalmBlob extends EntityThrowable {
 			if(result.typeOfHit == RayTraceResult.Type.ENTITY && result.entityHit instanceof EntityLivingBase) {
 				HbmPotion.applyNapalm((EntityLivingBase) result.entityHit);
 			} else if(result.typeOfHit == RayTraceResult.Type.BLOCK && result.hitVec != null) {
+				EnumFacing face = result.sideHit != null ? result.sideHit : EnumFacing.UP;
+				Vec3i normal = face.getDirectionVec();
 				double x = result.hitVec.x;
+				double y = result.hitVec.y;
 				double z = result.hitVec.z;
-				Double ground = EntityNapalmFire.findGround(world, x, result.hitVec.y + 0.5D, z);
 
-				if(ground != null) {
-					EntityNapalmFire.spawnOrMerge(world, x, ground + 0.05D, z, puddleLifetime, puddleRadius);
-					int fireAttempts = Math.max(1, Math.round(puddleRadius * 0.7F));
-					EntityNapalmFire.spawnLandingFire(world, x, ground + 0.05D, z, fireAttempts, puddleRadius * 0.67D);
+				EntityNapalmFire.spawnOrMerge(world, x + normal.getX() * 0.05D, y + normal.getY() * 0.05D, z + normal.getZ() * 0.05D,
+						puddleLifetime, puddleRadius, face.getIndex());
+
+				if(face == EnumFacing.UP) {
+					Double ground = EntityNapalmFire.findGround(world, x, y + 0.5D, z);
+					if(ground != null) {
+						int fireAttempts = Math.max(1, Math.round(puddleRadius * 0.7F));
+						EntityNapalmFire.spawnLandingFire(world, x, ground + 0.05D, z, fireAttempts, puddleRadius * 0.67D);
+					}
 				}
 			}
 		}

@@ -43,6 +43,8 @@ public class HbmPotion extends Potion {
 	public static HbmPotion potionsickness;
 	public static HbmPotion napalm;
 	public static final int NAPALM_DURATION = 10 * 20;
+	public static final int NAPALM_BURN_INTERVAL = 8;
+	public static final float NAPALM_BURN_DAMAGE = 1.5F;
 	
 	public HbmPotion(boolean isBad, int color, String name, int x, int y){
 		super(isBad, color);

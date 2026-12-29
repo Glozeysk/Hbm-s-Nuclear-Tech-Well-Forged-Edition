@@ -95,6 +95,7 @@ import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.anim.HbmAnimations.Animation;
 import com.hbm.render.anim.HbmAnimations.BlenderAnimation;
 import com.hbm.render.entity.DSmokeRenderer;
+import com.hbm.render.entity.RenderNapalmFire;
 import com.hbm.render.item.AssemblyTemplateBakedModel;
 import com.hbm.render.item.AssemblyTemplateRender;
 import com.hbm.render.item.BakedModelCustom;
@@ -1139,6 +1140,8 @@ public class ModEventHandlerClient {
 			}
 		}
 		ClientProxy.renderingConstant = false;
+
+		RenderNapalmFire.renderAll(d3, d4, d5, partialTicks);
 
 		//SSG meathook icon projection
 		if(ItemGunShotty.rayTrace != null) {

@@ -666,6 +666,7 @@ death.attack.lead=%1$s died from lead poisoning.
 death.attack.lunar=%1$s forgot to charge their vital organs.
 death.attack.meteorite=%1$s was hit by a falling rock from outer space.
 death.attack.mku=%1$s died from unknown causes.
+death.attack.napalm=%1$s burned to death in napalm.
 death.attack.monoxide=%1$s forgot to change the batteries in their carbon monoxide detector.
 death.attack.mudPoisoning=%1$s died in poisonous mud.
 death.attack.nuclearBlast=%1$s was blown away by a nuclear explosion shockwave.

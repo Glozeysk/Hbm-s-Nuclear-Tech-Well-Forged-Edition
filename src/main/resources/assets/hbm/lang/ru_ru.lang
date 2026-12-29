@@ -701,6 +701,7 @@ death.attack.lead=%1$s умер от отравления свинцом
 death.attack.lunar=%1$s забыли зарядить свои жизненно важные органы.
 death.attack.meteorite=%1$s был раздавлен огромным космическим камнем
 death.attack.mku=%1$s умер по неизвестным причинам.
+death.attack.napalm=%1$s сгорел(а) в напалме.
 death.attack.monoxide=%1$s забыл сменить батарейки в своем детекторе угарного газа.
 death.attack.mudPoisoning=%1$s утонул в токсичной жиже
 death.attack.nuclearBlast=%1$s был стёрт с лица земли ядерным взрывом
