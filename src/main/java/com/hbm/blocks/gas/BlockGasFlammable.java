@@ -13,7 +13,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 
 public class BlockGasFlammable extends BlockGasBase {
 
@@ -37,16 +36,12 @@ public class BlockGasFlammable extends BlockGasBase {
 
 	@Override
 	public void updateTick(World world, BlockPos pos, IBlockState state, Random rand){
-		super.updateTick(world, pos, state, rand);
 		if(!world.isRemote) {
-			
 			for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
 				IBlockState b = world.getBlockState(new BlockPos(pos.getX() + dir.offsetX, pos.getY() + dir.offsetY, pos.getZ() + dir.offsetZ));
-				
+
 				if(isFireSource(b)) {
-					((WorldServer)world).addScheduledTask(() -> {
-						combust(world, pos.getX(), pos.getY(), pos.getZ());
-					});
+					combust(world, pos.getX(), pos.getY(), pos.getZ());
 					return;
 				}
 			}
@@ -56,17 +51,17 @@ public class BlockGasFlammable extends BlockGasBase {
 				return;
 			}
 		}
+
+		super.updateTick(world, pos, state, rand);
 	}
-	
+
 	@Untested
 	@Override
 	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos){
-		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-			IBlockState b = world.getBlockState(new BlockPos(pos.getX() + dir.offsetX, pos.getY() + dir.offsetY, pos.getZ() + dir.offsetZ));
-			
-			if(isFireSource(b)) {
-				world.scheduleUpdate(pos, this, 2);
-			}
+		if(blockIn instanceof BlockGasBase)
+			return;
+		if(isFireSource(blockIn.getDefaultState())) {
+			world.scheduleUpdate(pos, this, 2);
 		}
 	}
 	
