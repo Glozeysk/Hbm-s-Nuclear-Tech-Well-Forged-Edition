@@ -39,6 +39,12 @@ public class MachineConfig {
 	public static int gasPerBedrockDepositBlockMinFrackingTower = 10;
 	public static int gasPerBedrockDepositBlockMaxExtraFrackingTower = 50;
 
+	// Natural gas well settings
+	public static int delayPerOperationGasWell = 20;
+	public static int powerConsumptionPerOperationGasWell = 100;
+	public static int gasPerDepositBlockMinGasWell = 1500;
+	public static int gasPerDepositBlockMaxExtraGasWell = 501;
+
 	public static int uuMixerFluidRatio = 100;
 	public static boolean uuMixerFluidListIsWhitelist = false;
 	public static HashSet blacklistedMixerFluids;
@@ -105,5 +111,11 @@ public class MachineConfig {
 		rbmkJumpTemp = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(28, "rbmkJumpTemp"), "Controls at which rbmk column temperature the lid jumping begins. Can not be < 20°C. Set to > 1500°C to turn off. Default is 1250°C - <temp> (int)", 1250);
 		
 		chemplantKeepOilProcessing = CommonConfig.createConfigBool(config, CATEGORY_MACHINE, generateConfigName(29, "chemplantKeepOilProcessing"), "If false then the chemplant recipes processing Heavyoil, Industrial Oil, Naphtha, Light Oil will be removed. Otherwise not", false);
+
+		// Natural gas well settings
+		delayPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(30, "delayPerOperationGasWell"), "Controls how much delay between extraction operations for Gas Wells", 20);
+		powerConsumptionPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(31, "powerConsumptionPerOperationGasWell"), "Controls how much power is consumed per operation for Gas Wells", 100);
+		gasPerDepositBlockMinGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(32, "gasPerDepositBlockMinGasWell"), "Controls how much natural gas at minimum is extracted per gas shale block for Gas Wells", 1500);
+		gasPerDepositBlockMaxExtraGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(33, "gasPerDepositBlockMaxExtraGasWell"), "Controls how much extra natural gas can be extracted per gas shale block for Gas Wells", 501);
 	}
 }

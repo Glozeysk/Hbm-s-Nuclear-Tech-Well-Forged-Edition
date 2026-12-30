@@ -320,6 +320,9 @@ public class ResourceManager {
 	// Fracking Tower
 	public static final IModelCustom fracking_tower = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/fracking_tower.obj")).asVBO();
 
+	// Gas Well
+	public static final IModelCustom gas_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/gas_well.obj")).asVBO();
+
 	//Refinery
 	public static final IModelCustom refinery = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/refinery.obj")).asVBO();
 	public static final IModelCustom fraction_tower = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/fraction_tower.obj")).asVBO();
@@ -681,6 +684,7 @@ public class ResourceManager {
 	//Pumpjack
 	public static final ResourceLocation pumpjack_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/pumpjack.png");
 	public static final ResourceLocation fracking_tower_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/fracking_tower.png");
+	public static final ResourceLocation gas_well_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/gas_well.png");
 
 	//Refinery
 	public static final ResourceLocation refinery_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/refinery.png");

@@ -695,6 +695,7 @@ public class MainRegistry {
 		reg(TileEntitySubstation.class, "tileentity_pylon_substation");
 		reg(TileEntityMachineCentrifuge.class, "tileentity_machine_centrifuge");
 		reg(TileEntityMachineGasCent.class, "tileentity_machine_gascent");
+		reg(TileEntityMachineGasWell.class, "tileentity_machine_gas_well");
 		reg(TileEntityMachineUF6Tank.class, "tileentity_machine_uf6_tank");
 		reg(TileEntityMachinePuF6Tank.class, "tileentity_machine_puf6_tank");
 		reg(TileEntityRailgun.class, "tileentity_railgun");

@@ -390,6 +390,11 @@ public class GuiHandler implements IGuiHandler {
 				return new ContainerMachineFrackingTower(player.inventory, (TileEntityMachineFrackingTower) entity);
 			}
 			return null;
+		case ModBlocks.guiID_machine_gas_well:
+			if(entity instanceof TileEntityMachineGasWell) {
+				return new ContainerMachineGasWell(player.inventory, (TileEntityMachineGasWell) entity);
+			}
+			return null;
 		case ModBlocks.guiID_machine_turbofan:
 			if(entity instanceof TileEntityMachineTurbofan) {
 				return new ContainerMachineTurbofan(player.inventory, (TileEntityMachineTurbofan) entity);
@@ -1091,6 +1096,11 @@ public class GuiHandler implements IGuiHandler {
 		case ModBlocks.guiID_machine_fracking_tower:
 			if (entity instanceof TileEntityMachineFrackingTower) {
 				return new GUIMachineFrackingTower(player.inventory, (TileEntityMachineFrackingTower) entity);
+			}
+			return null;
+		case ModBlocks.guiID_machine_gas_well:
+			if(entity instanceof TileEntityMachineGasWell) {
+				return new GUIMachineGasWell(player.inventory, (TileEntityMachineGasWell) entity);
 			}
 			return null;
 		case ModBlocks.guiID_machine_turbofan:

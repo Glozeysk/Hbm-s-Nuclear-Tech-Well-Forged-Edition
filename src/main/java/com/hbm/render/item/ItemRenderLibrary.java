@@ -559,6 +559,16 @@ public class ItemRenderLibrary {
 				GlStateManager.shadeModel(GL11.GL_FLAT);
 			}});
 
+		renderers.put(Item.getItemFromBlock(ModBlocks.machine_gas_well), new ItemRenderBase() {
+			public void renderInventory() {
+				GL11.glTranslated(0, -3.3, 0);
+				GL11.glScaled(8, 8, 8);
+			}
+			public void renderCommon() {
+				GL11.glScaled(0.8, 0.8, 0.8);
+				bindTexture(ResourceManager.gas_well_tex); ResourceManager.gas_well.renderAll();
+			}});
+
 		renderers.put(Item.getItemFromBlock(ModBlocks.machine_catalytic_cracker), new ItemRenderBase() {
 			public void renderInventory() {
 				GL11.glTranslated(0, -3.5, 0);
