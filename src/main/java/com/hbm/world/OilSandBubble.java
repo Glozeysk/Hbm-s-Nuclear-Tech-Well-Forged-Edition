@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 public class OilSandBubble {
 
 	public static void spawnOil(World world, Random rand, int x, int y, int z, int radius) {
+		if(GasShaleField.areaHasGas(world, x - radius, x + radius, z - radius, z + radius)) return;
         int r2 = radius * radius;
 		int r22 = r2 / 2;
 

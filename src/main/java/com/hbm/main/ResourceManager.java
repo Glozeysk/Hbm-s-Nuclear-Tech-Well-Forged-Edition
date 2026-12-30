@@ -201,6 +201,7 @@ public class ResourceManager {
 	public static final IModelCustom schrabidium_revolver = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/schrabidium_revolver.obj")).asVBO();
 	public static final IModelCustom quadro = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/quadro.obj")).asVBO();
 	public static final IModelCustom sauergun = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/sauergun.obj")).asVBO();
+	public static final IModelCustom gps = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/gps.obj")).asVBO();
 	public static final IModelCustom vortex = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/vortex.obj")).asVBO();
 	public static final IModelCustom thompson = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/thompson.obj")).asVBO();
 	public static final IModelCustom bolter = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/weapons/bolter.obj")).asVBO();
@@ -831,11 +832,9 @@ public class ResourceManager {
 	public static final ResourceLocation difurnacebig_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig.png");
 	public static final ResourceLocation difurnacebig_nitan_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_nitan.png");
 	public static final ResourceLocation difurnacebig_balefire_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_balefire.png");
-	public static final ResourceLocation difurnacebig_spark_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_spark.png");
 	public static final ResourceLocation difurnacebig_uu_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_uu.png");
 	public static final ResourceLocation difurnacebig_nitan_on_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_nitan_on.png");
 	public static final ResourceLocation difurnacebig_balefire_on_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_balefire_on.png");
-	public static final ResourceLocation difurnacebig_spark_on_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_spark_on.png");
 	public static final ResourceLocation difurnacebig_uu_on_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/difurnacebig_uu_on.png");
 	public static final ResourceLocation crystallizer_spinner_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/crystallizer_spinner.png");
 	public static final ResourceLocation crystallizer_window_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/crystallizer_window.png");
@@ -1024,6 +1023,7 @@ public class ResourceManager {
 	public static final ResourceLocation quadro_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/quadro.png");
 	public static final ResourceLocation quadro_rocket_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/quadro_rocket.png");
 	public static final ResourceLocation sauergun_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/sauergun.png");
+	public static final ResourceLocation gps_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/gps.png");
 	public static final ResourceLocation thompson_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/thompson.png");
 	public static final ResourceLocation grenade_mk2 = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/grenade_mk2.png");
 	public static final ResourceLocation grenade_aschrab_tex = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/grenade_aschrab.png");

@@ -75,7 +75,6 @@ public class MachineDiFurnaceBig extends BlockDummyable {
 		list.add(TextFormatting.YELLOW + I18nUtil.resolveKey("desc.difurnacefueltype"));
 		list.add(TextFormatting.LIGHT_PURPLE + I18nUtil.resolveKey("fluid.nitan"));
 		list.add(TextFormatting.GREEN + I18nUtil.resolveKey("fluid.balefire"));
-		list.add(TextFormatting.LIGHT_PURPLE + I18nUtil.resolveKey("fluid.sparkfuel"));
 		list.add(TextFormatting.DARK_PURPLE + I18nUtil.resolveKey("fluid.ic2uu_matter"));
 		
 	}

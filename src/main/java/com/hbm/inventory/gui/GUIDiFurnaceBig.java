@@ -53,9 +53,6 @@ public class GUIDiFurnaceBig extends GuiInfoContainer {
 
 		FluidStack fluid = diFurnace.tank.getFluid();
 
-		if(fluid != null && fluid.getFluid() != null && (fluid.getFluid() == ModForgeFluids.sparkfuel)) {
-			drawTexturedModalRect(guiLeft + 95, guiTop + 44, 226, 18, 30, 18);
-		}
 		if(fluid != null && fluid.getFluid() != null && (fluid.getFluid() == ModForgeFluids.uu_matter)) {
 			drawTexturedModalRect(guiLeft + 95, guiTop + 44, 226, 72, 30, 18);
 		}
@@ -69,9 +66,6 @@ public class GUIDiFurnaceBig extends GuiInfoContainer {
 			drawTexturedModalRect(guiLeft + 188, guiTop + 4, 247, 160, 9, 12);
 		}
 
-		if(fluid != null && fluid.getFluid() != null && (fluid.getFluid() == ModForgeFluids.sparkfuel) && diFurnace.isRunning) {
-			drawTexturedModalRect(guiLeft + 95, guiTop + 44, 226, 0, 30, 18);
-		}
 		if(fluid != null && fluid.getFluid() != null && (fluid.getFluid() == ModForgeFluids.uu_matter) && diFurnace.isRunning) {
 			drawTexturedModalRect(guiLeft + 95, guiTop + 44, 226, 90, 30, 18);
 		}

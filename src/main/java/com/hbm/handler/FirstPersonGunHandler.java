@@ -69,6 +69,13 @@ public class FirstPersonGunHandler {
 	private static final float KS23_AIM_SCALE = 0.95F;
 	private static final float JSHOTGUN_SCALE = 0.96F;
 	private static final float JSHOTGUN_AIM_SCALE = 1.28F;
+	private static final float GPS_SCALE = 0.46F;
+	private static final float GPS_IDLE_X = 0.0F;
+	private static final float GPS_IDLE_Y = -0.14F;
+	private static final float GPS_IDLE_Z = -0.60F;
+	private static final float GPS_PITCH = -24.0F;
+	private static final long GPS_BUTTON_PRESS_DURATION_NANOS = 420_000_000L;
+	private static long gpsButtonPressStartNanos = 0L;
 	// Model-local grip point for the Occult shotgun, used to normalize its animated model to the rig origin.
 	private static final float JSHOTGUN_GRIP_X = -0.47F;
 	private static final float JSHOTGUN_GRIP_Y = 1.49F;
@@ -88,9 +95,11 @@ public class FirstPersonGunHandler {
 
 		ItemStack main = player.getHeldItem(EnumHand.MAIN_HAND);
 		ItemStack off = player.getHeldItem(EnumHand.OFF_HAND);
-		if(!(main.getItem() instanceof IHoldableWeapon) && !(off.getItem() instanceof IHoldableWeapon)) return;
+		boolean customRig = main.getItem() instanceof IHoldableWeapon || off.getItem() instanceof IHoldableWeapon
+				|| main.getItem() == ModItems.oil_detector || off.getItem() == ModItems.oil_detector;
+		if(!customRig) return;
 
-		// While crouched, vanilla view bobbing makes the weapon rig and hands bob vertically.
+		// While crouched, vanilla view bobbing makes the held rig and hands bob vertically.
 		// Keep normal standing/walking bobbing untouched and only stabilize the sneak pose.
 		cancelViewBobbing(player, event.getPartialTicks());
 	}
@@ -126,18 +135,21 @@ public class FirstPersonGunHandler {
 		boolean jshotgun = main.getItem() == ModItems.jshotgun;
 		boolean flamer = main.getItem() == ModItems.gun_flamer;
 		boolean schrabRevolver = main.getItem() == ModItems.gun_revolver_schrabidium;
-		if(main.getItem() == ModItems.gun_sauer || ks23 || jshotgun || flamer || schrabRevolver) {
+		boolean gps = main.getItem() == ModItems.oil_detector;
+		if(main.getItem() == ModItems.gun_sauer || ks23 || jshotgun || flamer || schrabRevolver || gps) {
 			if(event.getHand() == EnumHand.MAIN_HAND) {
 				event.setCanceled(true);
 				if(flamer) {
 					renderFlamer(player, event, main);
 				} else if(schrabRevolver) {
 					renderSchrabidiumRevolver(player, event, main);
+				} else if(gps) {
+					renderGps(player, event);
 				} else {
 					renderFirstPerson(player, event, main, ks23, jshotgun);
 				}
-			} else if(off.isEmpty() && !schrabRevolver) {
-				event.setCanceled(true); // both arms are rendered as part of the two-handed weapon rig
+			} else if(schrabRevolver || gps || off.isEmpty()) {
+				event.setCanceled(true); // both arms are rendered as part of the custom two-handed rig
 			}
 		}
 	}
@@ -511,7 +523,7 @@ public class FirstPersonGunHandler {
 				drawMuzzleFlash(player, px, py, pz, yaw, pitch, roll, gunScale, recoilKick, 0.0F, 0.0758F, -0.520F, 0.0F);
 			}
 
-			float[] rightGrip = revolverPointToCamera(0.005F, -0.105F, 0.178F, px, py, pz, yaw, pitch, roll, gunScale);
+			float[] rightGrip = rigPointToCamera(0.005F, -0.105F, 0.178F, px, py, pz, yaw, pitch, roll, gunScale);
 			GlStateManager.enableTexture2D();
 			GlStateManager.enableLighting();
 			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -530,7 +542,112 @@ public class FirstPersonGunHandler {
 		}
 	}
 
-	private static float[] revolverPointToCamera(float x, float y, float z,
+	private static void renderGps(EntityPlayer player, RenderSpecificHandEvent event) {
+		float partialTicks = event.getPartialTicks();
+		float walk = player.distanceWalkedModified + (player.distanceWalkedModified - player.prevDistanceWalkedModified) * partialTicks;
+		float time = player.ticksExisted + partialTicks;
+
+		// Two-handed map-style carry: centered, slightly below the crosshair and tilted up toward the face.
+		float px = GPS_IDLE_X;
+		float py = GPS_IDLE_Y;
+		float pz = GPS_IDLE_Z;
+		float yaw = 0.0F;
+		float pitch = GPS_PITCH;
+		float roll = 0.0F;
+		float scale = GPS_SCALE;
+
+		// Subtle idle sway; walking bob is damped so the screen stays readable.
+		float bobX = MathHelper.sin(time * 0.045F) * 0.0022F;
+		float bobY = MathHelper.cos(time * 0.038F) * 0.0020F;
+		float bobRoll = MathHelper.sin(time * 0.030F) * 0.45F;
+		float walkSin = MathHelper.sin(walk * 0.65F);
+		float walkCos = MathHelper.cos(walk * 0.65F);
+		px += bobX + walkSin * 0.0030F;
+		if(!player.isSneaking()) py += bobY - Math.abs(walkCos) * 0.0030F;
+		roll += bobRoll;
+
+		float buttonProgress = getGpsButtonPressProgress();
+		float pressReach = 0.0F;
+		float pressDepth = 0.0F;
+		if(buttonProgress >= 0.0F) {
+			if(buttonProgress < 0.30F) {
+				pressReach = smoothStep(buttonProgress / 0.30F);
+			} else if(buttonProgress < 0.70F) {
+				pressReach = 1.0F;
+			} else {
+				pressReach = 1.0F - smoothStep((buttonProgress - 0.70F) / 0.30F);
+			}
+			if(buttonProgress > 0.35F && buttonProgress < 0.65F) {
+				if(buttonProgress < 0.50F) {
+					pressDepth = smoothStep((buttonProgress - 0.35F) / 0.15F);
+				} else if(buttonProgress < 0.55F) {
+					pressDepth = 1.0F;
+				} else {
+					pressDepth = 1.0F - smoothStep((buttonProgress - 0.55F) / 0.10F);
+				}
+			}
+		}
+
+		GlStateManager.pushMatrix();
+		GlStateManager.pushAttrib();
+		try {
+			GlStateManager.disableCull();
+			GlStateManager.enableRescaleNormal();
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.enableLighting();
+
+			GlStateManager.pushMatrix();
+			try {
+				GlStateManager.translate(px, py, pz);
+				GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+				GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
+				GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
+				GlStateManager.scale(scale, scale, scale);
+				Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.gps_tex);
+				GlStateManager.shadeModel(GL11.GL_SMOOTH);
+				ResourceManager.gps.renderAll();
+				GlStateManager.shadeModel(GL11.GL_FLAT);
+				com.hbm.render.GpsScreenRenderer.render(player, partialTicks);
+			} finally {
+				GlStateManager.popMatrix();
+			}
+
+			// Both hands grip the sides of the device; on Shift+Right-click the right hand moves to the keypad button.
+			float[] leftGrip = rigPointToCamera(-0.31F, -0.38F, 0.0F, px, py, pz, yaw, pitch, roll, scale);
+			float rightHandX = lerp(0.31F, 0.02F, pressReach);
+			float rightHandY = lerp(-0.38F, -0.36F, pressReach);
+			float rightHandZ = lerp(0.0F, 0.095F, pressReach) - pressDepth * 0.035F;
+			float[] rightGrip = rigPointToCamera(rightHandX, rightHandY, rightHandZ, px, py, pz, yaw, pitch, roll, scale);
+			GlStateManager.enableTexture2D();
+			GlStateManager.enableLighting();
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			ArmVisuals visuals = getArmVisuals(player);
+			renderArm(visuals, true, leftGrip[0], leftGrip[1], leftGrip[2], -0.44F, -0.52F, 0.36F, 1.0F);
+			renderArm(visuals, false, rightGrip[0], rightGrip[1], rightGrip[2], 0.44F, -0.52F, 0.36F, 1.0F);
+		} finally {
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.enableCull();
+			GlStateManager.disableRescaleNormal();
+			GlStateManager.popAttrib();
+			GlStateManager.popMatrix();
+		}
+	}
+
+	public static void triggerGpsButtonPress() {
+		gpsButtonPressStartNanos = System.nanoTime();
+	}
+
+	private static float getGpsButtonPressProgress() {
+		if(gpsButtonPressStartNanos == 0L) return -1.0F;
+		long elapsed = System.nanoTime() - gpsButtonPressStartNanos;
+		if(elapsed < 0L || elapsed >= GPS_BUTTON_PRESS_DURATION_NANOS) {
+			gpsButtonPressStartNanos = 0L;
+			return -1.0F;
+		}
+		return elapsed / (float) GPS_BUTTON_PRESS_DURATION_NANOS;
+	}
+
+	private static float[] rigPointToCamera(float x, float y, float z,
 			float px, float py, float pz, float yaw, float pitch, float roll, float scale) {
 		double vx = x * scale, vy = y * scale, vz = z * scale;
 		double c = Math.cos(Math.toRadians(roll)), s = Math.sin(Math.toRadians(roll));

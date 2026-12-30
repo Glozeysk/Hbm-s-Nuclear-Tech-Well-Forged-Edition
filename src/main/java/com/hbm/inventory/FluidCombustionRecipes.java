@@ -59,7 +59,6 @@ public class FluidCombustionRecipes {
 		addFlamethrowerFuel(ModForgeFluids.napalm);
 		addFlamethrowerFuel(ModForgeFluids.chlorine);
 		addFlamethrowerFuel(ModForgeFluids.nitan);
-		addFlamethrowerFuel(ModForgeFluids.sparkfuel);
 		addFlamethrowerFuel(ModForgeFluids.balefire);
 	}
 

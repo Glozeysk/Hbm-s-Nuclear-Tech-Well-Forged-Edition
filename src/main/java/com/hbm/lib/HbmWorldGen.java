@@ -27,6 +27,7 @@ import com.hbm.world.Factory;
 import com.hbm.world.Geyser;
 import com.hbm.world.GeyserLarge;
 import com.hbm.world.LibraryDungeon;
+import com.hbm.world.GasShaleField;
 import com.hbm.world.OilBubble;
 import com.hbm.world.OilSandBubble;
 import com.hbm.world.Radio01;
@@ -142,7 +143,6 @@ public class HbmWorldGen implements IWorldGenerator {
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.asbestosSpawn.get(dimID)) * 3, 6, 30, 10, ModBlocks.ore_gneiss_asbestos, ModBlocks.stone_gneiss);
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.lithiumSpawn.get(dimID)), 6, 30, 10, ModBlocks.ore_gneiss_lithium, ModBlocks.stone_gneiss);
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.rareSpawn.get(dimID)), 6, 30, 10, ModBlocks.ore_gneiss_asbestos, ModBlocks.stone_gneiss);
-		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.gassshaleSpawn.get(dimID)) * 3, 10, 30, 10, ModBlocks.ore_gneiss_gas, ModBlocks.stone_gneiss);
 
 		//Normal ores
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.uraniumSpawn.get(dimID)), 5, 5, 20, ModBlocks.ore_uranium);
@@ -669,6 +669,8 @@ public class HbmWorldGen implements IWorldGenerator {
 				OilBubble.spawnOil(world, randPosX, randPosY, randPosZ, radius);
 			}
 		}
+
+		GasShaleField.spawn(world, i >> 4, j >> 4);
 
 		if (GeneralConfig.enableNITAN) {
 

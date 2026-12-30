@@ -62,7 +62,6 @@ public class TileEntityMachineDiFurnaceBig extends TileEntityMachineBase impleme
 		if(tank.getFluid() != null) {
 			if(tank.getFluid().getFluid() == ModForgeFluids.nitan) return 20;
 			if(tank.getFluid().getFluid() == ModForgeFluids.balefire) return 4;
-			if(tank.getFluid().getFluid() == ModForgeFluids.sparkfuel) return 2;
 			if(tank.getFluid().getFluid() == ModForgeFluids.uu_matter) return 1;
 		}
 		return 20;
@@ -376,8 +375,7 @@ public class TileEntityMachineDiFurnaceBig extends TileEntityMachineBase impleme
 
 	private boolean isValidFluid(FluidStack stack) {
 		if(stack == null) return false;
-		return stack.getFluid() == ModForgeFluids.sparkfuel
-				|| stack.getFluid() == ModForgeFluids.nitan
+		return stack.getFluid() == ModForgeFluids.nitan
 				|| stack.getFluid() == ModForgeFluids.uu_matter
 				|| stack.getFluid() == ModForgeFluids.balefire;
 	}

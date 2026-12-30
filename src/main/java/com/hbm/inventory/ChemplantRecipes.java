@@ -82,8 +82,6 @@ public class ChemplantRecipes {
 		
 		makeRecipe(340, "ASPHALT", new AStack[] { new OreDictStack(KEY_GRAVEL, 2), new OreDictStack(KEY_SAND, 6) }, new FluidStack[]{ new FluidStack(ModForgeFluids.bitumen, 8000) }, new AStack[] { new ComparableStack(ModBlocks.asphalt, 16) }, null, 100);
 		
-		makeRecipe(350, "GNEISS_GAS", new AStack[] { new ComparableStack(ModBlocks.ore_gneiss_gas, 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.steam, 1000) }, new AStack[]{ new ComparableStack(ModBlocks.stone_gneiss, 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.gas, 1000), new FluidStack(ModForgeFluids.spentsteam, 1000) }, 100);
-		
 		makeRecipe(360, "COOLANT", new AStack[] { new OreDictStack(F.dust(), 1), new ComparableStack(ModItems.catalyst_clay, 1) }, new FluidStack[]{ new FluidStack(ModForgeFluids.tetrachromethane, 300) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.coolant, 400) }, 100);
 		
 		makeRecipe(370, "CRYOGEL", new AStack[] { new OreDictStack(F.dust(), 2), new ComparableStack(ModItems.catalyst_clay, 2), new ComparableStack(ModItems.powder_ice, 2) }, new FluidStack[]{ new FluidStack(ModForgeFluids.chloroform, 500) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.cryogel, 100) }, 300);
@@ -190,7 +188,6 @@ public class ChemplantRecipes {
 		
 		makeRecipe(880, "OSMIRIDIUM_DEATH", new AStack[] { new ComparableStack(ModItems.powder_paleogenite), new OreDictStack(F.dust(), 8), new ComparableStack(ModItems.nugget_bismuth, 4) }, new FluidStack[]{ PressurizedFluids.make(ModForgeFluids.sulfuric_acid, 1000), PressurizedFluids.make(ModForgeFluids.sas3, 1000) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.liquid_osmiridium, 1000) }, 240);
 		
-		makeRecipe(890, "SPARKFUEL", new AStack[] {new ComparableStack(ModItems.powder_spark_mix, 1) }, new FluidStack[]{ new FluidStack(ModForgeFluids.balefire, 3000) }, new AStack[] { new ComparableStack(ModItems.powder_power, 1) }, new FluidStack[]{ new FluidStack(ModForgeFluids.sparkfuel, 4000) }, 100);
 		// makeRecipe(0, "FP_SMEAR, new AStack[] { new ComparableStack() }, new FluidStack[]{ new FluidStack() }, null, null, 100);
 		makeRecipe(900, "LITCRYST", new AStack[] {new ComparableStack(ModBlocks.block_lithium, 1) }, new FluidStack[]{ new FluidStack(ModForgeFluids.schrabidic, 2000) }, new AStack[] { new ComparableStack(ModItems.crystal_lithium, 1) }, null, 1200);
 

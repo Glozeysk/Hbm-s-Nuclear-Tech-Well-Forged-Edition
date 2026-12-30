@@ -43,8 +43,6 @@ public class RenderDiFurnaceBig extends TileEntitySpecialRenderer<TileEntityMach
 			bindTexture(ResourceManager.difurnacebig_nitan_tex);
 		} else if(fluid != null && fluid.getFluid() != null && fluid.getFluid() == ModForgeFluids.balefire) {
 			bindTexture(ResourceManager.difurnacebig_balefire_tex);
-		} else if(fluid != null && fluid.getFluid() != null && fluid.getFluid() == ModForgeFluids.sparkfuel) {
-			bindTexture(ResourceManager.difurnacebig_spark_tex);
 		} else if(fluid != null && fluid.getFluid() != null && fluid.getFluid() == ModForgeFluids.uu_matter) {
 			bindTexture(ResourceManager.difurnacebig_uu_tex);
 		} else {

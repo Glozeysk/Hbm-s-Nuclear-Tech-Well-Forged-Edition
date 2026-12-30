@@ -1232,7 +1232,6 @@ public class MainRegistry {
 		FluidContainerRegistry.registerContainer(ModItems.particle_aschrab_alt, ModItems.particle_empty, new FluidStack(ModForgeFluids.aschrab, 1000));
 		FluidContainerRegistry.registerContainer(ModItems.particle_amat, ModItems.particle_empty, new FluidStack(ModForgeFluids.amat, 1000));
 		FluidContainerRegistry.registerContainer(ModItems.particle_aschrab, ModItems.particle_empty, new FluidStack(ModForgeFluids.aschrab, 1000));
-		FluidContainerRegistry.registerContainer(Item.getItemFromBlock(ModBlocks.ore_gneiss_gas), Item.getItemFromBlock(ModBlocks.stone_gneiss), new FluidStack(ModForgeFluids.petroleum, 250));
 		FluidContainerRegistry.registerContainer(ModItems.canned_diesel, ModItems.can_key, new FluidStack(ModForgeFluids.diesel, 1000));
 		FluidContainerRegistry.registerContainer(ModItems.canned_kerosene, ModItems.can_key, new FluidStack(ModForgeFluids.kerosene, 1000));
 		

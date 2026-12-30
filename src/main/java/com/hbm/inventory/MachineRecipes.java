@@ -82,12 +82,6 @@ public class MachineRecipes {
 			list.add(new GasCentOutput(1, new ItemStack(ModItems.nugget_mercury), 3));
 			list.add(new GasCentOutput(1, new ItemStack(ModItems.nugget_mercury), 4));
 			return list;
-		} else if(fluid == ModForgeFluids.sparkfuel){
-				list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_spark_mix), 1));
-				list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_spark_mix), 2));
-				list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_power), 3));
-				list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_power), 4));
-				return list;
 		} else if(fluid == ModForgeFluids.liquid_osmiridium){
 			list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_impure_osmiridium), 1));
 			list.add(new GasCentOutput(1, new ItemStack(ModItems.powder_meteorite), 2));
@@ -127,8 +121,6 @@ public class MachineRecipes {
 			return 1000;
 		else if(fluid == ModForgeFluids.nitan)
 			return 2000;
-		else if(fluid == ModForgeFluids.sparkfuel)
-			return 4000;
 		else if(fluid == ModForgeFluids.liquid_osmiridium)
 			return 4000; //whose idea was 2000 heck nah
 		else

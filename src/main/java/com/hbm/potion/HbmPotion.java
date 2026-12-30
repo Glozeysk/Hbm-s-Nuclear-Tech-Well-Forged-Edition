@@ -45,6 +45,8 @@ public class HbmPotion extends Potion {
 	public static final int NAPALM_DURATION = 10 * 20;
 	public static final int NAPALM_BURN_INTERVAL = 8;
 	public static final float NAPALM_BURN_DAMAGE = 1.5F;
+	public static final int NAPALM_SLOW_DURATION = 30;
+	public static final int NAPALM_SLOW_AMPLIFIER = 0;
 	
 	public HbmPotion(boolean isBad, int color, String name, int x, int y){
 		super(isBad, color);
@@ -79,6 +81,17 @@ public class HbmPotion extends Potion {
 			entity.addPotionEffect(new PotionEffect(napalm, NAPALM_DURATION, amplifier, false, false));
 		}
 		entity.setFire(3);
+	}
+
+	public static void applyNapalmSlow(EntityLivingBase entity) {
+		if(entity == null || entity.world == null || entity.world.isRemote)
+			return;
+
+		PotionEffect current = entity.getActivePotionEffect(MobEffects.SLOWNESS);
+		if(current != null && (current.getAmplifier() > NAPALM_SLOW_AMPLIFIER
+				|| (current.getAmplifier() == NAPALM_SLOW_AMPLIFIER && current.getDuration() >= NAPALM_SLOW_DURATION)))
+			return;
+		entity.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, NAPALM_SLOW_DURATION, NAPALM_SLOW_AMPLIFIER, true, false));
 	}
 
 	public static HbmPotion registerPotion(boolean isBad, int color, String name, int x, int y) {

@@ -60,7 +60,6 @@ public class TileEntityTurretFritz extends TileEntityTurretBaseNT implements IFl
 		FUEL_DAMAGE.put(ModForgeFluids.napalm, 10.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.chlorine, 0.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.nitan, 15.0F);
-		FUEL_DAMAGE.put(ModForgeFluids.sparkfuel, 30.0F);
 		FUEL_DAMAGE.put(ModForgeFluids.balefire, 22.0F);
 	}
 	

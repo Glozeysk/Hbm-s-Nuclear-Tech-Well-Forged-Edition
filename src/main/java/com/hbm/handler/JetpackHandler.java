@@ -123,8 +123,6 @@ public class JetpackHandler {
 			return 1.0F;
 		} else if(f == ModForgeFluids.balefire){
 			return 1.5F;
-		} else if(f == ModForgeFluids.sparkfuel){
-			return 1.5F;
 		}
 		return 0;
 	}
@@ -139,8 +137,6 @@ public class JetpackHandler {
 			return 1.0F;
 		} else if(f == ModForgeFluids.balefire){
 			return 1.0F;
-		} else if(f == ModForgeFluids.sparkfuel){
-			return 0.2F;
 		}
 		return 0;
 	}
@@ -148,7 +144,6 @@ public class JetpackHandler {
 	private static float[] keroseneColor = new float[]{1, 0.6F, 0.5F};
 	private static float[] nitanColor = new float[]{1F, 0.5F, 1F};
 	private static float[] bfColor = new float[]{0.4F, 1, 0.7F};
-	private static float[] sparkColor = new float[]{0.75F, 0.1F, 0.75F};
 	private static ColorGradient keroseneGradient = new ColorGradient(
 			new float[]{1, 0.918F, 0.882F, 1, 0},
 			new float[]{0.887F, 1, 0, 1, 0.177F},
@@ -167,20 +162,12 @@ public class JetpackHandler {
 			new float[]{0.013F, 1F, 0.068F, 1, 0.389F},
 			new float[]{0.2F, 1F, 0.3F, 1, 0.891F},
 			new float[]{0, 1F, 0.4F, 0, 1});
-	private static ColorGradient sparkGradient = new ColorGradient(
-			new float[]{0.845F, 0, 1F, 1, 0},
-			new float[]{1F, 0, 1F, 1, 0.122F},
-			new float[]{0.7F, 0, 1F, 1, 0.389F},
-			new float[]{0.35F, 0, 1F, 1, 0.891F},
-			new float[]{0.1F, 0, 1F, 0, 1});
 	
 	public static ColorGradient getGradientFromFuel(Fluid fuel){
 		if(fuel == ModForgeFluids.balefire){
 			return bfGradient;
 		} else if(fuel == ModForgeFluids.nitan){
 			return nitanGradient;
-		} else if(fuel == ModForgeFluids.sparkfuel){
-			return sparkGradient;
 		}
 		return keroseneGradient;
 	}
@@ -190,8 +177,6 @@ public class JetpackHandler {
 			return bfColor;
 		} else if(fuel == ModForgeFluids.nitan){
 			return nitanColor;
-		} else if(fuel == ModForgeFluids.sparkfuel){
-			return sparkColor;
 		}
 		return keroseneColor;
 	}

@@ -290,12 +290,6 @@ public class ModForgeFluids {
 			.fuel(FuelGrade.HIGH, 80_000_000)
 			.canister("canister_superfuel")
 			.build();
-	public static Fluid sparkfuel = HbmFluid.builder("sparkfuel")
-			.temperature(20000)
-			.props(5, 5, 5, EnumSymbol.RADIATION).dfc(2.5F).trait(FluidTrait.CORROSIVE_2)
-			.trait(FluidTrait.COMBUSTION_TU, 256_000)
-			.fuel(FuelGrade.HIGH, 640_000_000)
-			.build();
 	public static Fluid chlorine = HbmFluid.builder("chlorine")
 			.props(3, 0, 0, EnumSymbol.OXIDIZER).trait(FluidTrait.CORROSIVE_2)
 			.build();
@@ -587,7 +581,6 @@ public class ModForgeFluids {
 		colloid = FluidRegistry.getFluid("colloid");
 
 		nitan = FluidRegistry.getFluid("nitan");
-		sparkfuel = FluidRegistry.getFluid("sparkfuel");
 
 		uf6 = FluidRegistry.getFluid("uf6");
 		puf6 = FluidRegistry.getFluid("puf6");
