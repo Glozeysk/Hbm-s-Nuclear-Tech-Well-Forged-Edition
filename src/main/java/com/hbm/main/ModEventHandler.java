@@ -81,6 +81,7 @@ import com.hbm.packet.SurveyPacket;
 import com.hbm.particle.bullet_hit.EntityHitDataHandler;
 import com.hbm.render.amlfrom1710.Vec3;
 import com.hbm.saveddata.AuxSavedData;
+import com.hbm.saveddata.OilReservoirData;
 import com.hbm.saveddata.RadiationSavedData;
 import com.hbm.tileentity.machine.rbmk.RBMKDials;
 import com.hbm.tileentity.network.RTTYSystem;
@@ -998,10 +999,16 @@ public class ModEventHandler {
 	public void blockBreak(BlockEvent.BreakEvent event){
 		if(event.isCancelable() && event.isCanceled())
 			return;
-		if(!(event.getPlayer() instanceof EntityPlayerMP))
-			return;
 
 		Block block = event.getState().getBlock();
+
+		if(!event.getWorld().isRemote && (block == ModBlocks.ore_oil || block == ModBlocks.ore_oil_sand || block == ModBlocks.ore_bedrock_oil || block == ModBlocks.ore_gneiss_gas)) {
+			BlockPos pos = event.getPos();
+			OilReservoirData.invalidateChunk(event.getWorld(), pos.getX() >> 4, pos.getZ() >> 4);
+		}
+
+		if(!(event.getPlayer() instanceof EntityPlayerMP))
+			return;
 		
 		if(block == Blocks.COAL_ORE || block == Blocks.COAL_BLOCK || block == ModBlocks.ore_lignite) {
 			

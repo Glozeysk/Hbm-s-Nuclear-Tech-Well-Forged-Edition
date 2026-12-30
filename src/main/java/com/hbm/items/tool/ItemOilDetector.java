@@ -26,7 +26,9 @@ public class ItemOilDetector extends Item {
 	public static final int FILTER_GAS = 2;
 	public static final int FILTER_BEDROCK = 3;
 	private static final String FILTER_TAG = "GpsFilter";
-	private static final long PING_SCAN_BUDGET_NANOS = 3_000_000L;
+	private static final long PING_SCAN_BUDGET_NANOS = 4_000_000L;
+	public static final int REFRESH_COOLDOWN_TICKS = 40;
+	private static long lastClientRefreshTick = -1L;
 
 	public ItemOilDetector(String s) {
 		this.setTranslationKey(s);
@@ -72,24 +74,40 @@ public class ItemOilDetector extends Item {
 	@Override
 	public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
 		ItemStack stack = player.getHeldItem(hand);
+		boolean sneaking = player.isSneaking();
 		if(!world.isRemote && player instanceof EntityPlayerMP) {
 			EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
 			OilReservoirData data = OilReservoirData.get(world);
-			if(player.isSneaking()) {
+			if(sneaking) {
 				cycleFilterMode(stack);
 			}
-			data.tickScan(serverPlayer, PING_SCAN_BUDGET_NANOS);
-			data.sendMarkers(serverPlayer, getFilterMode(stack));
+			if(data.tryStartRefresh(serverPlayer, REFRESH_COOLDOWN_TICKS)) {
+				data.refresh(serverPlayer, PING_SCAN_BUDGET_NANOS);
+				data.sendMarkers(serverPlayer, getFilterMode(stack));
+			} else if(sneaking) {
+				// Filter cycling itself is cheap; update the label even while the scan is cooling down.
+				data.sendMarkers(serverPlayer, getFilterMode(stack));
+			}
 		} else if(world.isRemote) {
-			if(player.isSneaking()) {
+			long now = world.getTotalWorldTime();
+			boolean refreshAccepted = lastClientRefreshTick < 0L || now < lastClientRefreshTick || now - lastClientRefreshTick >= REFRESH_COOLDOWN_TICKS;
+			if(refreshAccepted) {
+				lastClientRefreshTick = now;
+			}
+
+			if(sneaking) {
 				com.hbm.handler.FirstPersonGunHandler.triggerGpsButtonPress();
-			} else {
+			} else if(refreshAccepted) {
 				com.hbm.render.GpsScreenRenderer.triggerRefresh();
 			}
-		}
 
-		world.playSound(null, player.posX, player.posY, player.posZ, HBMSoundHandler.techBleep, SoundCategory.PLAYERS, 1.0F, player.isSneaking() ? 1.25F : 1.0F);
-		player.swingArm(hand);
+			if(refreshAccepted) {
+				world.playSound(player, player.posX, player.posY, player.posZ, HBMSoundHandler.techBleep, SoundCategory.PLAYERS, 1.0F, sneaking ? 1.25F : 1.0F);
+			}
+			if(refreshAccepted || sneaking) {
+				player.swingArm(hand);
+			}
+		}
 
 		return ActionResult.newResult(EnumActionResult.SUCCESS, stack);
 	}

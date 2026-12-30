@@ -9,6 +9,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.forgefluid.FFUtils;
 import com.hbm.forgefluid.ModForgeFluids;
 import com.hbm.interfaces.ITankPacketAcceptor;
+import com.hbm.saveddata.OilReservoirData;
 import com.hbm.tileentity.TileEntityLoadedBase;
 
 import api.hbm.energy.IEnergyUser;
@@ -132,6 +133,7 @@ public abstract class TileEntityOilDrillBase extends TileEntityLoadedBase implem
 
             if(world.getBlockState(abc).getBlock() == ModBlocks.ore_oil) {
                 world.setBlockState(abc, ModBlocks.ore_oil_empty.getDefaultState());
+                OilReservoirData.invalidateChunk(world, a >> 4, c >> 4);
                 result = 1;
             } else if(world.getBlockState(abc).getBlock() == ModBlocks.ore_bedrock_oil) {
                 result = 2;

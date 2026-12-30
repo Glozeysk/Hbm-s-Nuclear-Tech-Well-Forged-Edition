@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -33,14 +34,14 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Dynamic 64x96 pixel display drawn over the GPS model's screen.
+ * Dynamic 256x384 pixel display drawn over the GPS model's screen.
  */
 @SideOnly(Side.CLIENT)
 public class GpsScreenRenderer {
 
-	public static final int WIDTH = 128;
-	public static final int HEIGHT = 192;
-	public static final float BLOCKS_PER_PIXEL = 1.0F;
+	public static final int WIDTH = 256;
+	public static final int HEIGHT = 384;
+	public static final float BLOCKS_PER_PIXEL = 0.5F;
 
 	private static final int KIND_OIL = 0;
 	private static final int KIND_OIL_SAND = 1;
@@ -52,16 +53,17 @@ public class GpsScreenRenderer {
 	private static final int FILTER_BEDROCK = 3;
 
 	private static final int COLOR_BG = 0xFF000000;
+	private static final int COLOR_GRID = 0xFF202020;
 	private static final int COLOR_COMPASS = 0xFFFFFFFF;
 	private static final int COLOR_FALLBACK_OIL = 0xFFD17A22;
 	private static final int COLOR_FALLBACK_BEDROCK = 0xFF9E1B12;
 	private static final int COLOR_FALLBACK_GAS_SHALE = 0xFF7A8A78;
 	private static final int COLOR_FALLBACK_PLAYER = 0xFF35FF45;
-	private static final int COMPASS_MARGIN_X = 10;
-	private static final int COMPASS_MARGIN_Y = 10;
-	private static final int COMPASS_SCALE = 2;
+	private static final int COMPASS_MARGIN_X = 20;
+	private static final int COMPASS_MARGIN_Y = 20;
+	private static final int COMPASS_SCALE = 4;
 	private static final int SKIN_FACE_SIZE = 8;
-	private static final int FACE_SIZE = 16;
+	private static final int FACE_SIZE = 20;
 
 	private static final float SCREEN_X1 = -0.229F;
 	private static final float SCREEN_X2 = 0.230F;
@@ -351,11 +353,10 @@ public class GpsScreenRenderer {
 		if(face == null) return;
 		int startX = centerX - FACE_SIZE / 2;
 		int startY = centerY - FACE_SIZE / 2;
-		int scale = FACE_SIZE / SKIN_FACE_SIZE;
 		for(int y = 0; y < FACE_SIZE; y++) {
-			int skinY = y / scale;
+			int skinY = Math.min(SKIN_FACE_SIZE - 1, y * SKIN_FACE_SIZE / FACE_SIZE);
 			for(int x = 0; x < FACE_SIZE; x++) {
-				int skinX = x / scale;
+				int skinX = Math.min(SKIN_FACE_SIZE - 1, x * SKIN_FACE_SIZE / FACE_SIZE);
 				putPixel(startX + x, startY + y, face[skinY * SKIN_FACE_SIZE + skinX]);
 			}
 		}
@@ -476,6 +477,93 @@ public class GpsScreenRenderer {
 		}
 	}
 
+	private static void drawClippedLine(double x0, double y0, double x1, double y1, int color) {
+		double dx = x1 - x0;
+		double dy = y1 - y0;
+		double tMin = 0.0D;
+		double tMax = 1.0D;
+		double[] p = { -dx, dx, -dy, dy };
+		double[] q = { x0, (WIDTH - 1) - x0, y0, (HEIGHT - 1) - y0 };
+		for(int i = 0; i < 4; i++) {
+			if(p[i] == 0.0D) {
+				if(q[i] < 0.0D) return;
+			} else {
+				double t = q[i] / p[i];
+				if(p[i] < 0.0D) {
+					if(t > tMax) return;
+					if(t > tMin) tMin = t;
+				} else {
+					if(t < tMin) return;
+					if(t < tMax) tMax = t;
+				}
+			}
+		}
+
+		int ix0 = (int) Math.round(x0 + dx * tMin);
+		int iy0 = (int) Math.round(y0 + dy * tMin);
+		int ix1 = (int) Math.round(x0 + dx * tMax);
+		int iy1 = (int) Math.round(y0 + dy * tMax);
+		drawLine(ix0, iy0, ix1, iy1, color);
+	}
+
+	private static void drawLine(int x0, int y0, int x1, int y1, int color) {
+		int dx = Math.abs(x1 - x0);
+		int sx = x0 < x1 ? 1 : -1;
+		int dy = -Math.abs(y1 - y0);
+		int sy = y0 < y1 ? 1 : -1;
+		int err = dx + dy;
+
+		while(true) {
+			if(x0 >= 0 && x0 < WIDTH && y0 >= 0 && y0 < HEIGHT) {
+				pixels[y0 * WIDTH + x0] = color;
+			}
+			if(x0 == x1 && y0 == y1) break;
+			int e2 = 2 * err;
+			if(e2 >= dy) {
+				err += dy;
+				x0 += sx;
+			}
+			if(e2 <= dx) {
+				err += dx;
+				y0 += sy;
+			}
+		}
+	}
+
+	private static void drawChunkGrid(double px, double pz, double cos, double sin, int centerX, int centerY) {
+		double range = 300.0D;
+		int minGX = MathHelper.floor((px - range) / 16.0D) * 16;
+		int maxGX = MathHelper.floor((px + range) / 16.0D) * 16 + 16;
+		int minGZ = MathHelper.floor((pz - range) / 16.0D) * 16;
+		int maxGZ = MathHelper.floor((pz + range) / 16.0D) * 16 + 16;
+
+		// World lines parallel to Z (constant chunk X)
+		for(int gx = minGX; gx <= maxGX; gx += 16) {
+			double dx = gx - px;
+			double dz0 = -range;
+			double dz1 = range;
+			double right0 = -dx * cos - dz0 * sin;
+			double fwd0 = -dx * sin + dz0 * cos;
+			double right1 = -dx * cos - dz1 * sin;
+			double fwd1 = -dx * sin + dz1 * cos;
+			drawClippedLine(centerX + right0 / BLOCKS_PER_PIXEL, centerY - fwd0 / BLOCKS_PER_PIXEL,
+					centerX + right1 / BLOCKS_PER_PIXEL, centerY - fwd1 / BLOCKS_PER_PIXEL, COLOR_GRID);
+		}
+
+		// World lines parallel to X (constant chunk Z)
+		for(int gz = minGZ; gz <= maxGZ; gz += 16) {
+			double dz = gz - pz;
+			double dx0 = -range;
+			double dx1 = range;
+			double right0 = -dx0 * cos - dz * sin;
+			double fwd0 = -dx0 * sin + dz * cos;
+			double right1 = -dx1 * cos - dz * sin;
+			double fwd1 = -dx1 * sin + dz * cos;
+			drawClippedLine(centerX + right0 / BLOCKS_PER_PIXEL, centerY - fwd0 / BLOCKS_PER_PIXEL,
+					centerX + right1 / BLOCKS_PER_PIXEL, centerY - fwd1 / BLOCKS_PER_PIXEL, COLOR_GRID);
+		}
+	}
+
 	private static void updatePixels(EntityPlayer player, float partialTicks) {
 		Arrays.fill(pixels, COLOR_BG);
 
@@ -487,6 +575,7 @@ public class GpsScreenRenderer {
 		double sin = Math.sin(rad);
 		int centerX = WIDTH / 2;
 		int centerY = HEIGHT / 2;
+		drawChunkGrid(px, pz, cos, sin, centerX, centerY);
 
 		long refreshElapsed = refreshStartNanos == 0L ? Long.MAX_VALUE : System.nanoTime() - refreshStartNanos;
 		boolean refreshing = refreshElapsed >= 0L && refreshElapsed < REFRESH_TOTAL_NANOS;
@@ -517,7 +606,7 @@ public class GpsScreenRenderer {
 
 		String language = Minecraft.getMinecraft().gameSettings.language;
 		boolean russian = language != null && language.toLowerCase(Locale.ROOT).startsWith("ru");
-		drawText(filterLabel(activeFilter, russian), 4, 4, COLOR_COMPASS, 2);
+		drawText(filterLabel(activeFilter, russian), 8, 8, COLOR_COMPASS, 4);
 	}
 
 	public static void render(EntityPlayer player, float partialTicks) {
@@ -528,12 +617,16 @@ public class GpsScreenRenderer {
 		Minecraft mc = Minecraft.getMinecraft();
 		boolean wasCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 		boolean wasLighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
+		float prevLx = OpenGlHelper.lastBrightnessX;
+		float prevLy = OpenGlHelper.lastBrightnessY;
 		GlStateManager.pushAttrib();
 		try {
 			GlStateManager.disableLighting();
 			GlStateManager.disableCull();
 			GlStateManager.enableTexture2D();
 			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			// The display is self-lit: force maximum lightmap so it stays readable in the dark.
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
 			mc.getTextureManager().bindTexture(location);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -542,13 +635,14 @@ public class GpsScreenRenderer {
 
 			Tessellator tess = Tessellator.getInstance();
 			BufferBuilder buf = tess.getBuffer();
-			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-			buf.pos(SCREEN_X1, SCREEN_Y2, SCREEN_Z).tex(0.0D, 0.0D).endVertex();
-			buf.pos(SCREEN_X1, SCREEN_Y1, SCREEN_Z).tex(0.0D, 1.0D).endVertex();
-			buf.pos(SCREEN_X2, SCREEN_Y1, SCREEN_Z).tex(1.0D, 1.0D).endVertex();
-			buf.pos(SCREEN_X2, SCREEN_Y2, SCREEN_Z).tex(1.0D, 0.0D).endVertex();
+			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_LMAP_COLOR);
+			buf.pos(SCREEN_X1, SCREEN_Y2, SCREEN_Z).tex(0.0D, 0.0D).lightmap(240, 240).color(255, 255, 255, 255).endVertex();
+			buf.pos(SCREEN_X1, SCREEN_Y1, SCREEN_Z).tex(0.0D, 1.0D).lightmap(240, 240).color(255, 255, 255, 255).endVertex();
+			buf.pos(SCREEN_X2, SCREEN_Y1, SCREEN_Z).tex(1.0D, 1.0D).lightmap(240, 240).color(255, 255, 255, 255).endVertex();
+			buf.pos(SCREEN_X2, SCREEN_Y2, SCREEN_Z).tex(1.0D, 0.0D).lightmap(240, 240).color(255, 255, 255, 255).endVertex();
 			tess.draw();
 		} finally {
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevLx, prevLy);
 			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 			if(wasCull) GlStateManager.enableCull(); else GlStateManager.disableCull();
 			if(wasLighting) GlStateManager.enableLighting(); else GlStateManager.disableLighting();

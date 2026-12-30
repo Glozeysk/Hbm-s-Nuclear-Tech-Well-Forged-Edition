@@ -144,6 +144,9 @@ public class HbmWorldGen implements IWorldGenerator {
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.lithiumSpawn.get(dimID)), 6, 30, 10, ModBlocks.ore_gneiss_lithium, ModBlocks.stone_gneiss);
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.rareSpawn.get(dimID)), 6, 30, 10, ModBlocks.ore_gneiss_asbestos, ModBlocks.stone_gneiss);
 
+		// Gas has priority over oil; generate gas deposits before any oil.
+		GasShaleField.spawn(world, i >> 4, j >> 4);
+
 		//Normal ores
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.uraniumSpawn.get(dimID)), 5, 5, 20, ModBlocks.ore_uranium);
 		DungeonToolbox.generateOre(world, rand, i, j, parseInt(CompatibilityConfig.thoriumSpawn.get(dimID)), 5, 5, 25, ModBlocks.ore_thorium);
@@ -284,6 +287,7 @@ public class HbmWorldGen implements IWorldGenerator {
 	private void generateBedrockOil(World world, Random rand, int i, int j, int dimID){
 		int dimBedrockOilFreq = parseInt(CompatibilityConfig.bedrockOilSpawn.get(dimID));
 		if (dimBedrockOilFreq > 0 && rand.nextInt(dimBedrockOilFreq) == 0) {
+			if(GasShaleField.areaHasGas(world, i, i + 15, j, j + 15)) return;
 			int randPosX = i + 5 + rand.nextInt(6);
 			int randPosZ = j + 5 + rand.nextInt(6);
 
@@ -669,8 +673,6 @@ public class HbmWorldGen implements IWorldGenerator {
 				OilBubble.spawnOil(world, randPosX, randPosY, randPosZ, radius);
 			}
 		}
-
-		GasShaleField.spawn(world, i >> 4, j >> 4);
 
 		if (GeneralConfig.enableNITAN) {
 
