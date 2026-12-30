@@ -69,11 +69,11 @@ public class FirstPersonGunHandler {
 	private static final float KS23_AIM_SCALE = 0.95F;
 	private static final float JSHOTGUN_SCALE = 0.96F;
 	private static final float JSHOTGUN_AIM_SCALE = 1.28F;
-	private static final float GPS_SCALE = 0.46F;
-	private static final float GPS_IDLE_X = 0.0F;
-	private static final float GPS_IDLE_Y = -0.14F;
-	private static final float GPS_IDLE_Z = -0.60F;
-	private static final float GPS_PITCH = -24.0F;
+	private static final float GPS_SCALE = 0.64F;
+	private static final float GPS_IDLE_X = 0.055F;
+	private static final float GPS_IDLE_Y = -0.15F;
+	private static final float GPS_IDLE_Z = -0.58F;
+	private static final float GPS_PITCH = -21.0F;
 	private static final long GPS_BUTTON_PRESS_DURATION_NANOS = 420_000_000L;
 	private static long gpsButtonPressStartNanos = 0L;
 	// Model-local grip point for the Occult shotgun, used to normalize its animated model to the rig origin.
@@ -604,6 +604,9 @@ public class FirstPersonGunHandler {
 				GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
 				GlStateManager.scale(scale, scale, scale);
 				Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.gps_tex);
+				// The detector texture is crisp 64x64 pixel art; keep it from blurring when held close.
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
 				GlStateManager.shadeModel(GL11.GL_SMOOTH);
 				ResourceManager.gps.renderAll();
 				GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -612,11 +615,11 @@ public class FirstPersonGunHandler {
 				GlStateManager.popMatrix();
 			}
 
-			// Both hands grip the sides of the device; on Shift+Right-click the right hand moves to the keypad button.
-			float[] leftGrip = rigPointToCamera(-0.31F, -0.38F, 0.0F, px, py, pz, yaw, pitch, roll, scale);
-			float rightHandX = lerp(0.31F, 0.02F, pressReach);
-			float rightHandY = lerp(-0.38F, -0.36F, pressReach);
-			float rightHandZ = lerp(0.0F, 0.095F, pressReach) - pressDepth * 0.035F;
+			// Both hands grip the sides of the device; on Shift+Right-click the right hand moves to the lower key.
+			float[] leftGrip = rigPointToCamera(-0.35F, -0.31F, 0.03F, px, py, pz, yaw, pitch, roll, scale);
+			float rightHandX = lerp(0.29F, -0.03F, pressReach);
+			float rightHandY = lerp(-0.27F, -0.206F, pressReach);
+			float rightHandZ = lerp(0.04F, 0.112F, pressReach) - pressDepth * 0.030F;
 			float[] rightGrip = rigPointToCamera(rightHandX, rightHandY, rightHandZ, px, py, pz, yaw, pitch, roll, scale);
 			GlStateManager.enableTexture2D();
 			GlStateManager.enableLighting();

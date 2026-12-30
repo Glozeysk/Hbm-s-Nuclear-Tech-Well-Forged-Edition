@@ -34,13 +34,13 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Dynamic 256x384 pixel display drawn over the GPS model's screen.
+ * Dynamic 384x256 pixel display drawn over the detector model's recessed screen.
  */
 @SideOnly(Side.CLIENT)
 public class GpsScreenRenderer {
 
-	public static final int WIDTH = 256;
-	public static final int HEIGHT = 384;
+	public static final int WIDTH = 384;
+	public static final int HEIGHT = 256;
 	public static final float BLOCKS_PER_PIXEL = 0.5F;
 
 	private static final int KIND_OIL = 0;
@@ -65,11 +65,11 @@ public class GpsScreenRenderer {
 	private static final int SKIN_FACE_SIZE = 8;
 	private static final int FACE_SIZE = 20;
 
-	private static final float SCREEN_X1 = -0.229F;
-	private static final float SCREEN_X2 = 0.230F;
-	private static final float SCREEN_Y1 = -0.251F;
-	private static final float SCREEN_Y2 = 0.423F;
-	private static final float SCREEN_Z = 0.0555F;
+	private static final float SCREEN_X1 = -0.32F;
+	private static final float SCREEN_X2 = 0.06F;
+	private static final float SCREEN_Y1 = -0.197F;
+	private static final float SCREEN_Y2 = 0.057F;
+	private static final float SCREEN_Z = 0.096F;
 
 	private static final ResourceLocation ORE_OIL_TEX = new ResourceLocation(RefStrings.MODID, "textures/blocks/ore_oil.png");
 	private static final ResourceLocation ORE_OIL_SAND_TEX = new ResourceLocation(RefStrings.MODID, "textures/blocks/ore_oil_sand.png");

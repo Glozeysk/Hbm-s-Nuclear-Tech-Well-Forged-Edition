@@ -79,33 +79,28 @@ public class ItemOilDetector extends Item {
 			EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
 			OilReservoirData data = OilReservoirData.get(world);
 			if(sneaking) {
+				// Filter cycling always succeeds; the scan refresh cooldown must not swallow it.
 				cycleFilterMode(stack);
-			}
-			if(data.tryStartRefresh(serverPlayer, REFRESH_COOLDOWN_TICKS)) {
-				data.refresh(serverPlayer, PING_SCAN_BUDGET_NANOS);
 				data.sendMarkers(serverPlayer, getFilterMode(stack));
-			} else if(sneaking) {
-				// Filter cycling itself is cheap; update the label even while the scan is cooling down.
+			} else if(data.tryStartRefresh(serverPlayer, REFRESH_COOLDOWN_TICKS)) {
+				data.refresh(serverPlayer, PING_SCAN_BUDGET_NANOS);
 				data.sendMarkers(serverPlayer, getFilterMode(stack));
 			}
 		} else if(world.isRemote) {
-			long now = world.getTotalWorldTime();
-			boolean refreshAccepted = lastClientRefreshTick < 0L || now < lastClientRefreshTick || now - lastClientRefreshTick >= REFRESH_COOLDOWN_TICKS;
-			if(refreshAccepted) {
-				lastClientRefreshTick = now;
-			}
-
 			if(sneaking) {
+				// Filter cycling always gives feedback, even during the refresh cooldown.
 				com.hbm.handler.FirstPersonGunHandler.triggerGpsButtonPress();
-			} else if(refreshAccepted) {
-				com.hbm.render.GpsScreenRenderer.triggerRefresh();
-			}
-
-			if(refreshAccepted) {
-				world.playSound(player, player.posX, player.posY, player.posZ, HBMSoundHandler.techBleep, SoundCategory.PLAYERS, 1.0F, sneaking ? 1.25F : 1.0F);
-			}
-			if(refreshAccepted || sneaking) {
+				world.playSound(player, player.posX, player.posY, player.posZ, HBMSoundHandler.techBleep, SoundCategory.PLAYERS, 1.0F, 1.25F);
 				player.swingArm(hand);
+			} else {
+				long now = world.getTotalWorldTime();
+				boolean refreshAccepted = lastClientRefreshTick < 0L || now < lastClientRefreshTick || now - lastClientRefreshTick >= REFRESH_COOLDOWN_TICKS;
+				if(refreshAccepted) {
+					lastClientRefreshTick = now;
+					com.hbm.render.GpsScreenRenderer.triggerRefresh();
+					world.playSound(player, player.posX, player.posY, player.posZ, HBMSoundHandler.techBleep, SoundCategory.PLAYERS, 1.0F, 1.0F);
+					player.swingArm(hand);
+				}
 			}
 		}
 
