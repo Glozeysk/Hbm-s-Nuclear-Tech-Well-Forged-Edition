@@ -24,6 +24,7 @@ import org.apache.logging.log4j.Level;
 
 import com.google.common.collect.Multimap;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.GasShaleDetonation;
 import com.hbm.capability.HbmCapability;
 import com.hbm.capability.HbmLivingCapability;
 import com.hbm.capability.HbmLivingProps;
@@ -617,6 +618,8 @@ public class ModEventHandler {
 		if(event.phase == Phase.START) {
 			BossSpawnHandler.rollTheDice(event.world);
 			TimedGenerator.automaton(event.world, 25);
+		} else {
+			GasShaleDetonation.tick(event.world);
 		}
 	}
 	

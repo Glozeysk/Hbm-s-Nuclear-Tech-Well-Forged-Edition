@@ -13,6 +13,8 @@ import javax.imageio.ImageIO;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
+import com.hbm.items.ModItems;
+import com.hbm.items.tool.ItemOilDetector;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -27,6 +29,7 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
@@ -41,7 +44,7 @@ public class GpsScreenRenderer {
 
 	public static final int WIDTH = 384;
 	public static final int HEIGHT = 256;
-	public static final float BLOCKS_PER_PIXEL = 0.5F;
+	public static final float BLOCKS_PER_PIXEL = 0.25F;
 
 	private static final int KIND_OIL = 0;
 	private static final int KIND_OIL_SAND = 1;
@@ -81,10 +84,13 @@ public class GpsScreenRenderer {
 	private static int[] pixels;
 	private static List<Marker> markers = new ArrayList<Marker>();
 	private static int activeFilter = FILTER_ALL;
+	private static long markerExpireNanos = 0L;
 	private static long refreshStartNanos = 0L;
 	private static final long REFRESH_HIDE_NANOS = 150_000_000L;
 	private static final long REFRESH_SPREAD_NANOS = 350_000_000L;
 	private static final long REFRESH_TOTAL_NANOS = REFRESH_HIDE_NANOS + REFRESH_SPREAD_NANOS;
+	private static final long DISAPPEAR_SPREAD_NANOS = 400_000_000L;
+	private static final double SPREAD_DISTANCE = 80.0D;
 
 	private static final TextureIcon[] MARKER_ICONS = new TextureIcon[4];
 	private static boolean iconsLoaded = false;
@@ -154,14 +160,17 @@ public class GpsScreenRenderer {
 		refreshStartNanos = System.nanoTime();
 	}
 
-	public static void setMarkers(int[] xs, int[] zs, byte[] types, byte[] sizes, int filter) {
+	public static void setMarkers(int[] xs, int[] zs, byte[] types, byte[] sizes, int filter, int ttlTicks) {
 		List<Marker> updated = new ArrayList<Marker>();
-		if(xs != null && zs != null && types != null) {
+		if(ttlTicks > 0 && xs != null && zs != null && types != null) {
 			int count = Math.min(xs.length, Math.min(zs.length, types.length));
 			for(int i = 0; i < count; i++) {
-				int size = sizes != null && i < sizes.length ? sizes[i] : 16;
+				int size = sizes != null && i < sizes.length ? sizes[i] : 32;
 				updated.add(new Marker(xs[i], zs[i], types[i] & 0xFF, Math.max(1, size)));
 			}
+			markerExpireNanos = System.nanoTime() + ttlTicks * 50_000_000L;
+		} else {
+			markerExpireNanos = 0L;
 		}
 		markers = updated;
 		activeFilter = filter >= FILTER_ALL && filter <= FILTER_BEDROCK ? filter : FILTER_ALL;
@@ -564,7 +573,58 @@ public class GpsScreenRenderer {
 		}
 	}
 
-	private static void updatePixels(EntityPlayer player, float partialTicks) {
+	private static void fillRect(int x, int y, int width, int height, int color) {
+		int x1 = Math.max(0, x);
+		int y1 = Math.max(0, y);
+		int x2 = Math.min(WIDTH, x + width);
+		int y2 = Math.min(HEIGHT, y + height);
+		for(int py = y1; py < y2; py++) {
+			int row = py * WIDTH;
+			for(int px = x1; px < x2; px++) {
+				pixels[row + px] = color;
+			}
+		}
+	}
+
+	private static void drawBatteryIcon(ItemStack stack) {
+		double fraction = 1.0D;
+		if(stack != null && stack.getItem() == ModItems.oil_detector) {
+			fraction = (double) ((ItemOilDetector) stack.getItem()).getCharge(stack) / (double) ItemOilDetector.MAX_CHARGE;
+		}
+		fraction = MathHelper.clamp(fraction, 0.0D, 1.0D);
+		boolean empty = fraction <= 0.0D;
+		int borderColor = empty ? 0xFFFF0000 : 0xFFFFFFFF;
+		int emptySegmentColor = empty ? 0xFF4A0000 : 0xFF303030;
+		int[] segmentColors = new int[] { 0xFFFF0000, 0xFFFF4300, 0xFFFFF100, 0xFF93FF00 };
+		int bars = empty ? 0 : Math.min(4, (int) Math.ceil(fraction * 4.0D));
+
+		// Pixel-for-pixel copy of the attached reference: 10x5 body with 2px color bands + right cap.
+		int unit = 4;
+		int bodyCols = 10;
+		int totalCols = 11;
+		int rows = 5;
+		int bx = WIDTH - 10 - totalCols * unit;
+		int by = 8;
+
+		for(int row = 0; row < rows; row++) {
+			for(int col = 0; col < totalCols; col++) {
+				int color;
+				if(col == bodyCols) {
+					// Right terminal cap, only on the middle three rows.
+					if(row == 0 || row == rows - 1) continue;
+					color = borderColor;
+				} else if(row == 0 || row == rows - 1 || col == 0 || col == bodyCols - 1) {
+					color = borderColor;
+				} else {
+					int segment = (col - 1) / 2;
+					color = segment < bars ? segmentColors[segment] : emptySegmentColor;
+				}
+				fillRect(bx + col * unit, by + row * unit, unit, unit, color);
+			}
+		}
+	}
+
+	private static void updatePixels(EntityPlayer player, float partialTicks, ItemStack detectorStack) {
 		Arrays.fill(pixels, COLOR_BG);
 
 		double px = player.lastTickPosX + (player.posX - player.lastTickPosX) * partialTicks;
@@ -577,20 +637,31 @@ public class GpsScreenRenderer {
 		int centerY = HEIGHT / 2;
 		drawChunkGrid(px, pz, cos, sin, centerX, centerY);
 
-		long refreshElapsed = refreshStartNanos == 0L ? Long.MAX_VALUE : System.nanoTime() - refreshStartNanos;
+		long now = System.nanoTime();
+		long refreshElapsed = refreshStartNanos == 0L ? Long.MAX_VALUE : now - refreshStartNanos;
 		boolean refreshing = refreshElapsed >= 0L && refreshElapsed < REFRESH_TOTAL_NANOS;
 		if(refreshStartNanos != 0L && refreshElapsed >= REFRESH_TOTAL_NANOS) refreshStartNanos = 0L;
+
+		if(!markers.isEmpty() && markerExpireNanos != 0L && now >= markerExpireNanos) {
+			markers = new ArrayList<Marker>();
+			markerExpireNanos = 0L;
+		}
 
 		for(Marker marker : markers) {
 			if(!matchesFilter(marker.kind, activeFilter)) continue;
 			double dx = marker.x - px;
 			double dz = marker.z - pz;
+			double distance = Math.sqrt(dx * dx + dz * dz);
+			float distanceFactor = (float) Math.min(1.0D, distance / SPREAD_DISTANCE);
 			if(refreshing) {
 				if(refreshElapsed < REFRESH_HIDE_NANOS) continue;
-				double distance = Math.sqrt(dx * dx + dz * dz);
-				float distanceFactor = (float) Math.min(1.0D, distance / 120.0D);
 				long revealAt = REFRESH_HIDE_NANOS + (long) ((REFRESH_SPREAD_NANOS - 60_000_000L) * distanceFactor);
 				if(refreshElapsed < revealAt) continue;
+			}
+			if(markerExpireNanos != 0L) {
+				// Fade out far markers first and near markers last, ending at the ping expiry.
+				long vanishAt = markerExpireNanos - (long) (DISAPPEAR_SPREAD_NANOS * distanceFactor);
+				if(now >= vanishAt) continue;
 			}
 			// Rotate the map so the player's look direction is always up on the screen.
 			double right = -dx * cos - dz * sin;
@@ -607,11 +678,16 @@ public class GpsScreenRenderer {
 		String language = Minecraft.getMinecraft().gameSettings.language;
 		boolean russian = language != null && language.toLowerCase(Locale.ROOT).startsWith("ru");
 		drawText(filterLabel(activeFilter, russian), 8, 8, COLOR_COMPASS, 4);
+		drawBatteryIcon(detectorStack);
 	}
 
 	public static void render(EntityPlayer player, float partialTicks) {
 		ensureTexture();
-		updatePixels(player, partialTicks);
+		ItemStack detector = player.getHeldItemMainhand();
+		if(detector.getItem() != ModItems.oil_detector) {
+			detector = player.getHeldItemOffhand();
+		}
+		updatePixels(player, partialTicks, detector);
 		texture.updateDynamicTexture();
 
 		Minecraft mc = Minecraft.getMinecraft();

@@ -17,20 +17,23 @@ public class GpsScreenPacket implements IMessage {
 	public byte[] types;
 	public byte[] sizes;
 	public byte filter;
+	public int ttlTicks;
 
 	public GpsScreenPacket() { }
 
-	public GpsScreenPacket(int[] xs, int[] zs, byte[] types, byte[] sizes, int filter) {
+	public GpsScreenPacket(int[] xs, int[] zs, byte[] types, byte[] sizes, int filter, int ttlTicks) {
 		this.xs = xs;
 		this.zs = zs;
 		this.types = types;
 		this.sizes = sizes;
 		this.filter = (byte) filter;
+		this.ttlTicks = ttlTicks;
 	}
 
 	@Override
 	public void fromBytes(ByteBuf buf) {
 		filter = buf.readByte();
+		ttlTicks = buf.readUnsignedShort();
 		int count = buf.readUnsignedShort();
 		xs = new int[count];
 		zs = new int[count];
@@ -48,6 +51,7 @@ public class GpsScreenPacket implements IMessage {
 	public void toBytes(ByteBuf buf) {
 		int count = xs == null ? 0 : xs.length;
 		buf.writeByte(filter);
+		buf.writeShort(Math.max(0, Math.min(65535, ttlTicks)));
 		buf.writeShort(count);
 		for(int i = 0; i < count; i++) {
 			buf.writeInt(xs[i]);
@@ -62,7 +66,7 @@ public class GpsScreenPacket implements IMessage {
 		@Override
 		@SideOnly(Side.CLIENT)
 		public IMessage onMessage(GpsScreenPacket message, MessageContext ctx) {
-			Minecraft.getMinecraft().addScheduledTask(() -> GpsScreenRenderer.setMarkers(message.xs, message.zs, message.types, message.sizes, message.filter));
+			Minecraft.getMinecraft().addScheduledTask(() -> GpsScreenRenderer.setMarkers(message.xs, message.zs, message.types, message.sizes, message.filter, message.ttlTicks));
 			return null;
 		}
 	}

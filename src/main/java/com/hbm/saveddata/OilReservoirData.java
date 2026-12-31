@@ -36,10 +36,11 @@ public class OilReservoirData extends WorldSavedData {
 
 	private static final String DATA_NAME = "hbm_oil_reservoirs";
 	private static final int SCAN_VERSION = 7;
-	private static final int SCAN_CHUNK_RADIUS_X = 5;
-	private static final int SCAN_CHUNK_RADIUS_Z = 7;
-	private static final double SEND_RANGE_X = 96.0D;
-	private static final double SEND_RANGE_Z = 128.0D;
+	private static final int SCAN_CHUNK_RADIUS_X = 4;
+	private static final int SCAN_CHUNK_RADIUS_Z = 3;
+	// Matches the zoomed 384x256 screen (4 px per block = 96x64 blocks) plus icon overhang.
+	private static final double SEND_RANGE_X = 56.0D;
+	private static final double SEND_RANGE_Z = 40.0D;
 	private static final double MERGE_MARGIN = 64.0D;
 	private static final long SCAN_BUDGET_NANOS = 1_500_000L;
 	private static final double[] MERGE_DISTANCE_SQ = new double[] {
@@ -158,28 +159,19 @@ public class OilReservoirData extends WorldSavedData {
 		return true;
 	}
 
-	/** Refresh on right click: also force-rescan loaded chunks that currently contain cached resources. */
+	/** Remaining lifetime of the player's active ping in ticks, or 0 when ready/expired. */
+	public int getPingRemaining(EntityPlayerMP player, int durationTicks) {
+		long now = player.world.getTotalWorldTime();
+		Long last = lastRefreshTick.get(player.getUniqueID());
+		if(last != null && now >= last && now - last < durationTicks) {
+			return (int) (durationTicks - (now - last));
+		}
+		return 0;
+	}
+
+	/** Starts scanning loaded chunks on right click; markers only live for the ping duration. */
 	public void refresh(EntityPlayerMP player, long budgetNanos) {
 		tickScan(player, budgetNanos);
-
-		World world = player.world;
-		int chunkX = ((int) Math.floor(player.posX)) >> 4;
-		int chunkZ = ((int) Math.floor(player.posZ)) >> 4;
-		long start = System.nanoTime();
-
-		for(int[] offset : SCAN_OFFSETS) {
-			int cx = chunkX + offset[0];
-			int cz = chunkZ + offset[1];
-			long key = ChunkPos.asLong(cx, cz);
-			List<Reservoir> clusters = chunkClusters.get(key);
-			if(clusters == null || clusters.isEmpty()) continue;
-
-			Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
-			if(chunk == null) continue;
-
-			scanChunk(chunk, cx, cz, true);
-			if(System.nanoTime() - start >= budgetNanos) break;
-		}
 	}
 
 	private void scanChunk(Chunk chunk, int cx, int cz) {
@@ -298,32 +290,35 @@ public class OilReservoirData extends WorldSavedData {
 		return maxWeight;
 	}
 
-	public void sendMarkers(EntityPlayerMP player, int filter) {
-		double px = player.posX;
-		double pz = player.posZ;
-		List<Reservoir> merged = new ArrayList<Reservoir>();
+	public void sendMarkers(EntityPlayerMP player, int filter, int ttlTicks) {
+		List<Reservoir> nearby = new ArrayList<Reservoir>();
 
-		int minCX = ((int) Math.floor(px - SEND_RANGE_X - MERGE_MARGIN)) >> 4;
-		int maxCX = ((int) Math.floor(px + SEND_RANGE_X + MERGE_MARGIN)) >> 4;
-		int minCZ = ((int) Math.floor(pz - SEND_RANGE_Z - MERGE_MARGIN)) >> 4;
-		int maxCZ = ((int) Math.floor(pz + SEND_RANGE_Z + MERGE_MARGIN)) >> 4;
+		if(ttlTicks > 0) {
+			double px = player.posX;
+			double pz = player.posZ;
+			List<Reservoir> merged = new ArrayList<Reservoir>();
 
-		for(int cx = minCX; cx <= maxCX; cx++) {
-			for(int cz = minCZ; cz <= maxCZ; cz++) {
-				List<Reservoir> clusters = chunkClusters.get(ChunkPos.asLong(cx, cz));
-				if(clusters == null || clusters.isEmpty()) continue;
-				for(Reservoir cluster : clusters) {
-					addOrMerge(merged, null, cluster.x, cluster.z, cluster.kind, cluster.weight, cluster.maxWeight);
+			int minCX = ((int) Math.floor(px - SEND_RANGE_X - MERGE_MARGIN)) >> 4;
+			int maxCX = ((int) Math.floor(px + SEND_RANGE_X + MERGE_MARGIN)) >> 4;
+			int minCZ = ((int) Math.floor(pz - SEND_RANGE_Z - MERGE_MARGIN)) >> 4;
+			int maxCZ = ((int) Math.floor(pz + SEND_RANGE_Z + MERGE_MARGIN)) >> 4;
+
+			for(int cx = minCX; cx <= maxCX; cx++) {
+				for(int cz = minCZ; cz <= maxCZ; cz++) {
+					List<Reservoir> clusters = chunkClusters.get(ChunkPos.asLong(cx, cz));
+					if(clusters == null || clusters.isEmpty()) continue;
+					for(Reservoir cluster : clusters) {
+						addOrMerge(merged, null, cluster.x, cluster.z, cluster.kind, cluster.weight, cluster.maxWeight);
+					}
 				}
 			}
-		}
 
-		List<Reservoir> nearby = new ArrayList<Reservoir>();
-		for(Reservoir reservoir : merged) {
-			if(reservoir.weight <= 0) continue;
-			if(reservoir.maxWeight > 0 && reservoir.weight < reservoir.maxWeight * DEPLETED_FRACTION) continue;
-			if(Math.abs(reservoir.x - px) <= SEND_RANGE_X && Math.abs(reservoir.z - pz) <= SEND_RANGE_Z) {
-				nearby.add(reservoir);
+			for(Reservoir reservoir : merged) {
+				if(reservoir.weight <= 0) continue;
+				if(reservoir.maxWeight > 0 && reservoir.weight < reservoir.maxWeight * DEPLETED_FRACTION) continue;
+				if(Math.abs(reservoir.x - px) <= SEND_RANGE_X && Math.abs(reservoir.z - pz) <= SEND_RANGE_Z) {
+					nearby.add(reservoir);
+				}
 			}
 		}
 
@@ -339,19 +334,19 @@ public class OilReservoirData extends WorldSavedData {
 			sizes[i] = (byte) getMarkerSize(reservoir.kind, reservoir.weight);
 		}
 
-		PacketDispatcher.sendTo(new GpsScreenPacket(xs, zs, types, sizes, filter), player);
+		PacketDispatcher.sendTo(new GpsScreenPacket(xs, zs, types, sizes, filter, ttlTicks), player);
 	}
 
 	private static int getMarkerSize(int kind, int weight) {
-		// At 2 px per block, a 20px gas icon equals 10x10 blocks and stays inside its 16x16 chunk even when rotated.
-		if(kind == KIND_SHALE_GAS) return 20;
-		if(weight < 200) return 16;
-		if(weight < 500) return 18;
-		if(weight < 1200) return 20;
-		if(weight < 2500) return 22;
-		if(weight < 5000) return 24;
-		if(weight < 10000) return 26;
-		return 28;
+		// At 4 px per block, a 40px gas icon equals 10x10 blocks and stays inside its 16x16 chunk even when rotated.
+		if(kind == KIND_SHALE_GAS) return 40;
+		if(weight < 200) return 32;
+		if(weight < 500) return 36;
+		if(weight < 1200) return 40;
+		if(weight < 2500) return 44;
+		if(weight < 5000) return 48;
+		if(weight < 10000) return 52;
+		return 56;
 	}
 
 	@Override

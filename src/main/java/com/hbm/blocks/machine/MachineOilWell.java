@@ -1,5 +1,15 @@
 package com.hbm.blocks.machine;
 
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+import net.minecraftforge.fml.relauncher.Side;
+
+import net.minecraft.client.util.ITooltipFlag;
+
+import net.minecraft.client.resources.I18n;
+
+import java.util.List;
+
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
@@ -36,6 +46,14 @@ public class MachineOilWell extends BlockContainer implements IMultiBlock {
 		this.setRegistryName(s);
 		
 		ModBlocks.ALL_BLOCKS.add(this);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
+		tooltip.add(I18n.format("trait.wellextraction.oil", 75));
+		tooltip.add(I18n.format("trait.wellextraction.petrogas", 95));
+		super.addInformation(stack, worldIn, tooltip, flagIn);
 	}
 
 	@Override

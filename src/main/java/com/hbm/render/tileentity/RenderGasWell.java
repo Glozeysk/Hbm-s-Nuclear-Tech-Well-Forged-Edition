@@ -12,8 +12,12 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.MathHelper;
 
 public class RenderGasWell extends TileEntitySpecialRenderer<TileEntityMachineGasWell> {
+
+	private static final float WHEEL_CENTER_X = 0.15075F;
+	private static final float WHEEL_CENTER_Y = 0.5F;
 
 	@Override
 	public void render(TileEntityMachineGasWell te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
@@ -35,10 +39,23 @@ public class RenderGasWell extends TileEntitySpecialRenderer<TileEntityMachineGa
 			GlStateManager.enableLighting();
 			GlStateManager.disableCull();
 
-			// concrete foundation + concrete plinth + red handwheel valve
+			// concrete foundation + concrete plinth + valve body
 			GlStateManager.shadeModel(GL11.GL_FLAT);
 			bindTexture(ResourceManager.gas_well_tex);
-			ResourceManager.gas_well.renderAll();
+			ResourceManager.gas_well.renderPart("gas_well");
+
+			// Handwheel: during extraction it slowly rocks left/right to maintain pressure.
+			float worldTime = te.getWorld() != null ? te.getWorld().getTotalWorldTime() + partialTicks : partialTicks;
+			float wheelAngle = te.isWorking ? MathHelper.sin(worldTime * 0.14F) * 45.0F : 0.0F;
+			GlStateManager.pushMatrix();
+			try {
+				GlStateManager.translate(WHEEL_CENTER_X, WHEEL_CENTER_Y, 0.0F);
+				GlStateManager.rotate(wheelAngle, 0.0F, 0.0F, 1.0F);
+				GlStateManager.translate(-WHEEL_CENTER_X, -WHEEL_CENTER_Y, 0.0F);
+				ResourceManager.gas_well.renderPart("wheel");
+			} finally {
+				GlStateManager.popMatrix();
+			}
 
 			// exact fluid-duct elbow from pipe_neo, centered on the block grid:
 			// +X arm exits the facing block side at y=0.5, nY arm goes down into the pad.

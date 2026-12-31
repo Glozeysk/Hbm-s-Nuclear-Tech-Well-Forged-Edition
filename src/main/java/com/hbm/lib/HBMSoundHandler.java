@@ -16,6 +16,7 @@ public final class HBMSoundHandler {
 	public static SoundEvent electrolyser_loop;
 	public static SoundEvent selenium_engine_operate;
 	public static SoundEvent flare_operate;
+	public static SoundEvent gasWellHiss;
 	public static SoundEvent pyroOperate;
 	public static SoundEvent steamEngineOperate;
 	public static SoundEvent turbofan_operate2;
@@ -308,6 +309,7 @@ public final class HBMSoundHandler {
 		selenium_engine_operate = register("block.selenium_engine_operate");
 		turbofan_operate2 = register("block.turbofan_operate2");
 		flare_operate = register("block.flare_operate");
+		gasWellHiss = register("block.gas_well_hiss");
 		pyroOperate = register("block.pyroOperate");
 		steamEngineOperate = register("block.steamEngineOperate");
 		diesel_operate = register("block.diesel_operate");

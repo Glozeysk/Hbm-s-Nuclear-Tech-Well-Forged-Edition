@@ -41,9 +41,9 @@ public class MachineConfig {
 
 	// Natural gas well settings
 	public static int delayPerOperationGasWell = 20;
-	public static int powerConsumptionPerOperationGasWell = 100;
-	public static int gasPerDepositBlockMinGasWell = 1500;
-	public static int gasPerDepositBlockMaxExtraGasWell = 501;
+	public static int powerConsumptionPerOperationGasWell = 1000;
+	public static int gasPerDepositBlockMinGasWell = 1000;
+	public static int gasPerDepositBlockMaxExtraGasWell = 0;
 
 	public static int uuMixerFluidRatio = 100;
 	public static boolean uuMixerFluidListIsWhitelist = false;
@@ -114,8 +114,8 @@ public class MachineConfig {
 
 		// Natural gas well settings
 		delayPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(30, "delayPerOperationGasWell"), "Controls how much delay between extraction operations for Gas Wells", 20);
-		powerConsumptionPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(31, "powerConsumptionPerOperationGasWell"), "Controls how much power is consumed per operation for Gas Wells", 100);
-		gasPerDepositBlockMinGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(32, "gasPerDepositBlockMinGasWell"), "Controls how much natural gas at minimum is extracted per gas shale block for Gas Wells", 1500);
-		gasPerDepositBlockMaxExtraGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(33, "gasPerDepositBlockMaxExtraGasWell"), "Controls how much extra natural gas can be extracted per gas shale block for Gas Wells", 501);
+		powerConsumptionPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(31, "powerConsumptionPerOperationGasWell"), "Controls how much power is consumed per operation for Gas Wells", 1000);
+		gasPerDepositBlockMinGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(32, "gasPerDepositBlockMinGasWell"), "Controls how much natural gas at minimum is extracted per gas shale block for Gas Wells", 1000);
+		gasPerDepositBlockMaxExtraGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(33, "gasPerDepositBlockMaxExtraGasWell"), "Controls how much extra natural gas can be extracted per gas shale block for Gas Wells", 0);
 	}
 }

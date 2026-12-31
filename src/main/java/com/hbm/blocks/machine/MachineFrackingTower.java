@@ -1,5 +1,15 @@
 package com.hbm.blocks.machine;
 
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+import net.minecraftforge.fml.relauncher.Side;
+
+import net.minecraft.client.util.ITooltipFlag;
+
+import net.minecraft.client.resources.I18n;
+
+import java.util.List;
+
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.handler.MultiblockHandlerXR;
@@ -27,6 +37,14 @@ public class MachineFrackingTower extends BlockDummyable {
 
     public MachineFrackingTower(Material materialIn, String s) {
         super(materialIn, s);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
+        tooltip.add(I18n.format("trait.wellextraction.oil", 150));
+        tooltip.add(I18n.format("trait.wellextraction.petrogas", 130));
+        super.addInformation(stack, worldIn, tooltip, flagIn);
     }
 
     @Override

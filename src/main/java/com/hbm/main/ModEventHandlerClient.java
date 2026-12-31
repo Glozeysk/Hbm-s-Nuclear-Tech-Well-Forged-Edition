@@ -1,5 +1,9 @@
 package com.hbm.main;
 
+import java.lang.reflect.Field;
+import net.minecraft.client.gui.GuiIngame;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
+
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.*;
@@ -276,6 +280,47 @@ public class ModEventHandlerClient {
 			deltaMouseX = 0;
 			deltaMouseY = 0;
 		}
+	}
+
+
+	private int lastHeldSlot = -1;
+	private ItemStack lastHeldStack = ItemStack.EMPTY;
+	private Field highlightTicksField;
+
+	/**
+	 * Vanilla resets the held-item name highlight whenever the held stack's NBT changes.
+	 * Items like the reservoir detector (charge/filter) and guns (button state/reload)
+	 * update NBT silently, so clear that spurious name popup while keeping normal slot-switch feedback.
+	 */
+	@SubscribeEvent
+	public void suppressSpuriousItemNameHighlight(ClientTickEvent event) {
+		if(event.phase != TickEvent.Phase.END) return;
+		Minecraft mc = Minecraft.getMinecraft();
+		EntityPlayer player = mc.player;
+		if(player == null) return;
+
+		ItemStack stack = player.inventory.getCurrentItem();
+		int slot = player.inventory.currentItem;
+		boolean slotChanged = slot != lastHeldSlot;
+		boolean itemChanged = lastHeldStack.isEmpty() != stack.isEmpty()
+				|| (!stack.isEmpty() && !lastHeldStack.isEmpty()
+						&& (stack.getItem() != lastHeldStack.getItem() || stack.getMetadata() != lastHeldStack.getMetadata()));
+		boolean nbtChanged = !slotChanged && !itemChanged && !stack.isEmpty() && !lastHeldStack.isEmpty()
+				&& !ItemStack.areItemStackTagsEqual(stack, lastHeldStack);
+
+		if(nbtChanged) {
+			try {
+				if(highlightTicksField == null) {
+					highlightTicksField = ReflectionHelper.findField(GuiIngame.class, "remainingHighlightTicks", "field_92017_k");
+				}
+				highlightTicksField.setInt(mc.ingameGUI, 0);
+			} catch(Exception ex) {
+				// ignore, vanilla highlight just stays visible
+			}
+		}
+
+		lastHeldSlot = slot;
+		lastHeldStack = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
 	}
 
 	private boolean wasAltDown = false;
@@ -2150,6 +2195,12 @@ public class ModEventHandlerClient {
 				case "fluid_tank_full":
 				case "fluid_barrel_full":
 					list.add(TextFormatting.AQUA + "< " + I18nUtil.resolveKey("trait.machineFluid") + " >");
+					break;
+				case "machine_well":
+				case "machine_pumpjack":
+				case "machine_fracking_tower":
+				case "machine_gas_well":
+					list.add(TextFormatting.AQUA + "< " + I18nUtil.resolveKey("trait.machineExtraction") + " >");
 					break;
 			}
 		}

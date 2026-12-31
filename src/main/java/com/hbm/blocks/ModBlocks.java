@@ -95,6 +95,7 @@ import com.hbm.blocks.generic.BlockNTMLadder;
 import com.hbm.blocks.generic.BlockNetherCoal;
 import com.hbm.blocks.generic.BlockNoDrop;
 import com.hbm.blocks.generic.BlockNuclearWaste;
+import com.hbm.blocks.generic.BlockGasShale;
 import com.hbm.blocks.generic.BlockNTMOre;
 import com.hbm.blocks.generic.BlockOutgas;
 import com.hbm.blocks.generic.BlockPinkLog;
@@ -442,7 +443,7 @@ public class ModBlocks {
 	public static final Block ore_gneiss_lithium = new BlockNTMOre("ore_gneiss_lithium", 0).addHydroReactivity().toBlock().setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
 	public static final Block ore_gneiss_schrabidium = new BlockNTMOre("ore_gneiss_schrabidium", 4).addRadiation(ItemHazard.ore * ItemHazard.sa326).addBlinding().toBlock().setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
 	public static final Block ore_gneiss_rare = new BlockNTMOre("ore_gneiss_rare", 3).setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
-	public static final Block ore_gneiss_gas = new BlockNTMOre("ore_gneiss_gas", 0).setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
+	public static final Block ore_gneiss_gas = new BlockGasShale("ore_gneiss_gas", 0).setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
 	public static final Block ore_gneiss_gas_empty = new BlockBase(Material.ROCK, "ore_gneiss_gas_empty").setCreativeTab(MainRegistry.resourceTab).setHardness(1.5F).setResistance(10.0F);
 	
 	public static final Block ore_tikite = new BlockNTMOre("ore_tikite", 4).addRadiation(6.0F).toBlock().setCreativeTab(MainRegistry.resourceTab).setHardness(5.0F).setResistance(10.0F);
@@ -1261,7 +1262,6 @@ public class ModBlocks {
 	public static final int guiID_machine_well = 40;
 	public static final int guiID_machine_pumpjack = 51;
 	public static final int guiID_machine_fracking_tower = 62;
-	public static final int guiID_machine_gas_well = 150;
 	
 	public static final Block machine_flare = new MachineGasFlare(Material.IRON, "machine_flare").setHardness(5.0F).setResistance(100.0F).setCreativeTab(MainRegistry.machineTab);
 	

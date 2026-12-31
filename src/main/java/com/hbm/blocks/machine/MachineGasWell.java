@@ -1,11 +1,15 @@
 package com.hbm.blocks.machine;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
+import com.hbm.blocks.ILookOverlay;
 import com.hbm.blocks.ModBlocks;
-import com.hbm.lib.InventoryHelper;
-import com.hbm.main.MainRegistry;
+import com.hbm.config.MachineConfig;
 import com.hbm.tileentity.machine.TileEntityMachineGasWell;
+import com.hbm.util.I18nUtil;
 
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockHorizontal;
@@ -14,6 +18,8 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -26,10 +32,14 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class MachineGasWell extends BlockContainer {
+public class MachineGasWell extends BlockContainer implements ILookOverlay {
 
 	public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
@@ -123,26 +133,34 @@ public class MachineGasWell extends BlockContainer {
 	}
 
 	@Override
-	public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-		if(world.isRemote) {
-			return true;
-		}
-		if(!player.isSneaking()) {
-			TileEntity te = world.getTileEntity(pos);
-			if(te instanceof TileEntityMachineGasWell) {
-				player.openGui(MainRegistry.instance, ModBlocks.guiID_machine_gas_well, world, pos.getX(), pos.getY(), pos.getZ());
-			}
-			return true;
-		}
-		return false;
+	@SideOnly(Side.CLIENT)
+	public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
+		tooltip.add(TextFormatting.YELLOW + I18n.format(this.getTranslationKey() + ".desc"));
+		tooltip.add(I18n.format("trait.wellextraction.natgas", 100));
+		super.addInformation(stack, worldIn, tooltip, flagIn);
 	}
 
 	@Override
-	public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
-		TileEntity te = worldIn.getTileEntity(pos);
-		if(te instanceof TileEntityMachineGasWell) {
-			InventoryHelper.dropInventoryItems(worldIn, pos, te);
-		}
-		super.breakBlock(worldIn, pos, state);
+	@SideOnly(Side.CLIENT)
+	public void printHook(Pre event, World world, int x, int y, int z) {
+		TileEntity te = world.getTileEntity(new BlockPos(x, y, z));
+		if(!(te instanceof TileEntityMachineGasWell)) return;
+
+		TileEntityMachineGasWell well = (TileEntityMachineGasWell) te;
+		List<String> text = new ArrayList<String>();
+
+		int cost = Math.max(0, MachineConfig.powerConsumptionPerOperationGasWell);
+		int delay = Math.max(1, MachineConfig.delayPerOperationGasWell);
+		long perSecond = Math.round(cost * 20.0D / delay);
+		text.add("§e" + I18nUtil.resolveKey("gasWell.consumption") + " §r"
+				+ String.format(Locale.US, "%,d", perSecond) + " HE/s");
+
+		int status = well.getStatus();
+		String statusColor = status == TileEntityMachineGasWell.STATUS_EXTRACTING ? "§a"
+				: status == TileEntityMachineGasWell.STATUS_DRILLING ? "§e" : "§c";
+		text.add("§e" + I18nUtil.resolveKey("gasWell.status.label") + " " + statusColor
+				+ I18nUtil.resolveKey("gasWell.status." + status));
+
+		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getTranslationKey() + ".name"), 0xffff00, 0x404000, text);
 	}
 }
