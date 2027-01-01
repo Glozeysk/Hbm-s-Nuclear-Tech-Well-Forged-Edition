@@ -5,11 +5,13 @@ import java.util.List;
 import com.hbm.entity.particle.EntitySSmokeFX;
 import com.hbm.entity.particle.EntityTSmokeFX;
 import com.hbm.forgefluid.FFUtils;
+import com.hbm.forgefluid.ModForgeFluids;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.interfaces.ITankPacketAcceptor;
 import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.inventory.EngineRecipes;
+import com.hbm.inventory.EngineRecipes.FuelGrade;
 import com.hbm.lib.Library;
 import com.hbm.lib.ForgeDirection;
 import com.hbm.lib.ModDamageSource;
@@ -37,12 +39,15 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -56,7 +61,15 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 	public long power;
 	public int soundCycle = 0;
 	public static final long maxPower = 1_000_000;
+	public static final int BASE_BURN = 10;
+	public static final long MAX_HEAT = 1_000_000L;
+	public static final int WATER_TANK_SIZE = 16_000;
+	public static final int STEAM_TANK_SIZE = 256_000;
+
 	public FluidTank tank;
+	public FluidTank waterTank;
+	public FluidTank steamTank;
+	public long heatBuffer;
 	public int afterburner;
 	public boolean isRunning;
 	public float spin;
@@ -81,6 +94,8 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 			}
 		};
 		tank = new FluidTank(64000);
+		waterTank = new FluidTank(WATER_TANK_SIZE);
+		steamTank = new FluidTank(STEAM_TANK_SIZE);
 	}
 
 	public String getInventoryName() {
@@ -107,6 +122,11 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 	public void readFromNBT(NBTTagCompound compound) {
 		this.power = compound.getLong("powerTime");
 		tank.readFromNBT(compound);
+		if(compound.hasKey("waterTank"))
+			waterTank.readFromNBT(compound.getCompoundTag("waterTank"));
+		if(compound.hasKey("steamTank"))
+			steamTank.readFromNBT(compound.getCompoundTag("steamTank"));
+		this.heatBuffer = compound.getLong("exhaustHeat");
 		if(compound.hasKey("inventory"))
 			inventory.deserializeNBT(compound.getCompoundTag("inventory"));
 		super.readFromNBT(compound);
@@ -116,6 +136,9 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 	public NBTTagCompound writeToNBT(NBTTagCompound compound) {
 		compound.setLong("powerTime", power);
 		tank.writeToNBT(compound);
+		compound.setTag("waterTank", waterTank.writeToNBT(new NBTTagCompound()));
+		compound.setTag("steamTank", steamTank.writeToNBT(new NBTTagCompound()));
+		compound.setLong("exhaustHeat", heatBuffer);
 		compound.setTag("inventory", inventory.serializeNBT());
 		return super.writeToNBT(compound);
 	}
@@ -142,16 +165,20 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 			}
 
 			int prevFluidAmount = tank.getFluidAmount();
+			int prevWaterAmount = waterTank.getFluidAmount();
+			int prevSteamAmount = steamTank.getFluidAmount();
+			long prevHeat = heatBuffer;
 			long prevPower = power;
-			if (needsUpdate) {
-				needsUpdate = false;
-			}
+			boolean changed = needsUpdate;
+			needsUpdate = false;
+
+			int[] burnRates = { BASE_BURN, 25, 50, 75 };
+			int amount = burnRates[Math.max(0, Math.min(3, this.afterburner))];
+			double production = 1 + this.afterburner;
 
 			long burnValue = 0;
-			int amount = 1 + this.afterburner;
-
-			if(tank.getFluid() != null && EngineRecipes.isAero(tank.getFluid().getFluid())) {
-				burnValue = EngineRecipes.getEnergy(tank.getFluid().getFluid()) / 1_000;
+			if(tank.getFluid() != null && isValidFuel(tank.getFluid().getFluid())) {
+				burnValue = EngineRecipes.getEnergy(tank.getFluid().getFluid()) / 1_000L;
 			}
 
 			int amountToBurn = Math.min(amount, tank.getFluidAmount());
@@ -160,18 +187,28 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 
 			power = Library.chargeItemsFromTE(inventory, 3, power, maxPower);
 
-			//Tank Management
-			//Drillgon200: tank number doesn't matter, only one tank.
-			if(this.inputValidForTank(-1, 0))
+			//Tank Management: slot 0 accepts either fuel or water, slot 1 receives the empty container.
+			if(this.inputValidForFuel(0)) {
 				if(FFUtils.fillFromFluidContainer(inventory, tank, 0, 1))
-					needsUpdate = true;
+					changed = true;
+			} else if(this.inputValidForWater(0)) {
+				if(FFUtils.fillFromFluidContainer(inventory, waterTank, 0, 1))
+					changed = true;
+			}
 
 			isRunning = false;
 
-			if(amountToBurn > 0) {
+			if(amountToBurn > 0 && burnValue > 0) {
 				tank.drain(amountToBurn, true);
-				needsUpdate = true;
-				power += burnValue * amountToBurn * (1 + Math.min(this.afterburner / 3D, 4));
+				changed = true;
+
+				// Afterburner matches its description: output x2/x3/x4, fuel consumption x2.5/x5/x7.5.
+				double ratio = (double) amountToBurn / (double) amount;
+				long totalOutput = Math.round(BASE_BURN * burnValue * production * ratio);
+				long electric = totalOutput * 70L / 100L;
+				long heat = totalOutput - electric;
+				power += electric;
+				heatBuffer = Math.min(MAX_HEAT, heatBuffer + heat);
 
 				isRunning = true;
 
@@ -251,7 +288,17 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 					e.addVelocity(-dir.offsetX * 0.5 * (afterburner+1), 0, -dir.offsetZ * 0.5 * (afterburner+1));
 				}
 			}
-			if(prevFluidAmount != tank.getFluidAmount() || prevPower != power){
+			if(convertHeatToSteam()) {
+				changed = true;
+			}
+			if(steamTank.getFluidAmount() > 0 && world.getTotalWorldTime() % 5 == 0) {
+				if(pushSteam()) {
+					changed = true;
+				}
+			}
+
+			if(changed || prevFluidAmount != tank.getFluidAmount() || prevWaterAmount != waterTank.getFluidAmount()
+					|| prevSteamAmount != steamTank.getFluidAmount() || prevHeat != heatBuffer || prevPower != power){
 				markDirty();
 			}
 		} else {
@@ -334,7 +381,7 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 		if(!world.isRemote) {
 			PacketDispatcher.wrapper.sendToAllAround(new TETurbofanPacket(pos.getX(), pos.getY(), pos.getZ(), isRunning), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 50));
 			PacketDispatcher.wrapper.sendToAllAround(new AuxElectricityPacket(pos, power), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 10));
-			PacketDispatcher.wrapper.sendToAllAround(new FluidTankPacket(pos, new FluidTank[] {tank}), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 10));
+			PacketDispatcher.wrapper.sendToAllAround(new FluidTankPacket(pos, new FluidTank[] {tank, waterTank, steamTank}), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 10));
 		}
 	}
 
@@ -362,19 +409,66 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 		}
 	}
 
-	protected boolean inputValidForTank(int tank, int slot){
+	private boolean inputValidForFuel(int slot){
 		if(!inventory.getStackInSlot(slot).isEmpty()){
-			if(isValidFluid(FluidUtil.getFluidContained(inventory.getStackInSlot(slot)))){
-				return true;
-			}
+			return isValidFuel(FluidUtil.getFluidContained(inventory.getStackInSlot(slot)));
 		}
 		return false;
 	}
 
-	private boolean isValidFluid(FluidStack stack) {
-		if(stack == null)
-			return false;
-		return EngineRecipes.isAero(stack.getFluid());
+	private boolean inputValidForWater(int slot){
+		if(!inventory.getStackInSlot(slot).isEmpty()){
+			return isValidWater(FluidUtil.getFluidContained(inventory.getStackInSlot(slot)));
+		}
+		return false;
+	}
+
+	private boolean isValidFuel(FluidStack stack) {
+		return stack != null && isValidFuel(stack.getFluid());
+	}
+
+	private boolean isValidFuel(Fluid fluid) {
+		if(fluid == null) return false;
+		return EngineRecipes.isAero(fluid) || EngineRecipes.getFuelGrade(fluid) == FuelGrade.GAS;
+	}
+
+	private boolean isValidWater(FluidStack stack) {
+		return stack != null && stack.getFluid() == FluidRegistry.WATER;
+	}
+
+	private boolean convertHeatToSteam() {
+		if(heatBuffer < 200 || waterTank.getFluidAmount() <= 0 || steamTank.getFluidAmount() >= steamTank.getCapacity()) return false;
+
+		int space = steamTank.getCapacity() - steamTank.getFluidAmount();
+		int maxByHeat = (int) Math.min(Integer.MAX_VALUE, heatBuffer / 200L);
+		int maxByWater = waterTank.getFluidAmount();
+		int maxBySpace = space / 100;
+		int ops = Math.min(maxByHeat, Math.min(maxByWater, maxBySpace));
+		if(ops <= 0) return false;
+
+		waterTank.drain(ops, true);
+		steamTank.fill(new FluidStack(ModForgeFluids.steam, ops * 100), true);
+		heatBuffer -= ops * 200L;
+		return true;
+	}
+
+	private boolean pushSteam() {
+		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10).getRotation(ForgeDirection.UP);
+		ForgeDirection rot = dir.getRotation(ForgeDirection.DOWN);
+		int[][] offsets = {
+				{ rot.offsetX * 2, 0, rot.offsetZ * 2 },
+				{ rot.offsetX * 2 - dir.offsetX, 0, rot.offsetZ * 2 - dir.offsetZ },
+				{ rot.offsetX * -2, 0, rot.offsetZ * -2 },
+				{ rot.offsetX * -2 - dir.offsetX, 0, rot.offsetZ * -2 - dir.offsetZ }
+		};
+		boolean pushed = false;
+		for(int[] off : offsets) {
+			if(steamTank.getFluidAmount() <= 0) break;
+			if(FFUtils.fillFluid(this, steamTank, world, pos.add(off[0], off[1], off[2]), steamTank.getCapacity())) {
+				pushed = true;
+			}
+		}
+		return pushed;
 	}
 
 	protected void sendTurboPower() {
@@ -401,36 +495,46 @@ public class TileEntityMachineTurbofan extends TileEntityLoadedBase implements I
 
 	@Override
 	public IFluidTankProperties[] getTankProperties() {
-		return new IFluidTankProperties[]{tank.getTankProperties()[0]};
+		return new IFluidTankProperties[] {
+				new FluidTankProperties(tank.getFluid(), tank.getCapacity(), true, false),
+				new FluidTankProperties(waterTank.getFluid(), waterTank.getCapacity(), true, false),
+				new FluidTankProperties(steamTank.getFluid(), steamTank.getCapacity(), false, true)
+		};
 	}
 
 	@Override
 	public int fill(FluidStack resource, boolean doFill) {
-		if (isValidFluid(resource)) {
-			if(tank.fill(resource, false) > 0)
-				needsUpdate = true;
-			return tank.fill(resource, doFill);
+		if(resource == null || resource.getFluid() == null) return 0;
+		int filled = 0;
+		if(isValidFuel(resource)) {
+			filled = tank.fill(resource, doFill);
+		} else if(isValidWater(resource)) {
+			filled = waterTank.fill(resource, doFill);
 		}
-		return 0;
+		if(doFill && filled > 0) needsUpdate = true;
+		return filled;
 	}
 
 	@Override
 	public FluidStack drain(FluidStack resource, boolean doDrain) {
-		return null;
+		if(resource == null || resource.getFluid() != ModForgeFluids.steam) return null;
+		FluidStack drained = steamTank.drain(resource.amount, doDrain);
+		if(doDrain && drained != null && drained.amount > 0) needsUpdate = true;
+		return drained;
 	}
 
 	@Override
 	public FluidStack drain(int maxDrain, boolean doDrain) {
-		return null;
+		FluidStack drained = steamTank.drain(maxDrain, doDrain);
+		if(doDrain && drained != null && drained.amount > 0) needsUpdate = true;
+		return drained;
 	}
 
 	@Override
 	public void recievePacket(NBTTagCompound[] tags) {
-		if(tags.length != 1){
-			return;
-		} else {
-			tank.readFromNBT(tags[0]);
-		}
+		if(tags.length >= 1) tank.readFromNBT(tags[0]);
+		if(tags.length >= 2) waterTank.readFromNBT(tags[1]);
+		if(tags.length >= 3) steamTank.readFromNBT(tags[2]);
 	}
 
 	@Override

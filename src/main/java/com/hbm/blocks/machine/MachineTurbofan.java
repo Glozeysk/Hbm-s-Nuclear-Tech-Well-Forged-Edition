@@ -5,6 +5,7 @@ import java.util.List;
 import com.hbm.items.ModItems;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.BlockDummyable;
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.main.MainRegistry;
 import com.hbm.lib.ForgeDirection;
 import com.hbm.inventory.EngineRecipes.FuelGrade;
@@ -23,7 +24,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class MachineTurbofan extends BlockDummyable {
+public class MachineTurbofan extends BlockDummyable implements ITooltipProvider {
 
 	public MachineTurbofan(Material materialIn, String s) {
 		super(materialIn, s);
@@ -87,6 +88,7 @@ public class MachineTurbofan extends BlockDummyable {
 		list.add(I18n.format("trait.fuelefficiency"));
 		list.add(" "+I18n.format("trait.fuelefficiency.desc", I18n.format(FuelGrade.AERO.getGrade()), 100));
 		list.add(" "+I18n.format("trait.fuelefficiency.desc", I18n.format(FuelGrade.GAS.getGrade()), 100));
+		this.addStandardInfo(list);
 		super.addInformation(stack, worldIn, list, flagIn);
 	}
 }

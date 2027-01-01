@@ -29,7 +29,9 @@ public class GUIMachineTurbofan extends GuiInfoContainer {
 	public void drawScreen(int mouseX, int mouseY, float f) {
 		super.drawScreen(mouseX, mouseY, f);
 
-		FFUtils.renderTankInfo(this, mouseX, mouseY, guiLeft + 35, guiTop + 16, 34, 52, turbofan.tank);
+		FFUtils.renderTankInfo(this, mouseX, mouseY, guiLeft + 35, guiTop + 17, 11, 52, turbofan.tank);
+		FFUtils.renderTankInfo(this, mouseX, mouseY, guiLeft + 48, guiTop + 17, 11, 52, turbofan.waterTank);
+		FFUtils.renderTankInfo(this, mouseX, mouseY, guiLeft + 61, guiTop + 17, 11, 52, turbofan.steamTank);
 		this.drawElectricityInfo(this, mouseX, mouseY, guiLeft + 143, guiTop + 16, 16, 52, turbofan.power, turbofan.maxPower);
 
 		super.renderHoveredToolTip(mouseX, mouseY);
@@ -60,6 +62,8 @@ public class GUIMachineTurbofan extends GuiInfoContainer {
 			drawTexturedModalRect(guiLeft + 98, guiTop + 44, 176, (a - 1) * 16, 16, 16);
 		}
 		
-		FFUtils.drawLiquid(turbofan.tank, guiLeft, guiTop, zLevel, 34, 52, 35, 53+44);
+		FFUtils.drawLiquid(turbofan.tank, guiLeft, guiTop, zLevel, 11, 52, 35, 53+44);
+		FFUtils.drawLiquid(turbofan.waterTank, guiLeft, guiTop, zLevel, 11, 52, 48, 53+44);
+		FFUtils.drawLiquid(turbofan.steamTank, guiLeft, guiTop, zLevel, 11, 52, 61, 53+44);
 	}
 }
