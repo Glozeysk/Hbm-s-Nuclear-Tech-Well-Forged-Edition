@@ -8,7 +8,7 @@ import net.minecraftforge.fluids.Fluid;
 public class MachineConfig {
 
 	public static int delayPerOperationDerrick = 50;
-	public static int powerConsumptionPerOperationDerrick = 100;
+	public static int powerConsumptionPerOperationDerrick = 150;
 
 	public static int oilPerDepositBlockMinDerrick = 500;
 	public static int oilPerDepositBlockMaxExtraDerrick = 0;
@@ -17,7 +17,7 @@ public class MachineConfig {
 
 
 	public static int delayPerOperationPumpjack = 25;
-	public static int powerConsumptionPerOperationPumpjack = 200;
+	public static int powerConsumptionPerOperationPumpjack = 300;
 	public static int oilPerDepositBlockMinPumpjack = 650;
 
 	public static int oilPerDepositBlockMaxExtraPumpjack = 0;
@@ -25,7 +25,7 @@ public class MachineConfig {
 	public static int gasPerDepositBlockMaxExtraPumpjack = 401;
 
 	public static int delayPerOperationFrackingTower = 20;
-	public static int powerConsumptionPerOperationFrackingTower = 5000;
+	public static int powerConsumptionPerOperationFrackingTower = 6000;
 	public static int solutionConsumptionPerOperationFrackingTower = 10;
 	public static int worldDestructionRangeFrackingTower = 32;
 
@@ -42,7 +42,7 @@ public class MachineConfig {
 	// Natural gas well settings
 	public static int delayPerOperationGasWell = 20;
 	public static int powerConsumptionPerOperationGasWell = 1000;
-	public static int gasPerDepositBlockMinGasWell = 1000;
+	public static int gasPerDepositBlockMinGasWell = 200;
 	public static int gasPerDepositBlockMaxExtraGasWell = 0;
 
 	public static int uuMixerFluidRatio = 100;
@@ -70,7 +70,7 @@ public class MachineConfig {
 
 		// Oil derrick settings
 		delayPerOperationDerrick = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(0, "delayPerOperationDerrick"), "Controls how much delay between extraction or drilling operations for Oil Derricks", 50);
-		powerConsumptionPerOperationDerrick = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(1, "powerConsumptionPerOperationDerrick"), "Controls how much power is consumed per operation for Oil Derricks", 100);
+		powerConsumptionPerOperationDerrick = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(1, "powerConsumptionPerOperationDerrick"), "Controls how much power is consumed per operation for Oil Derricks", 150);
 
 		oilPerDepositBlockMinDerrick = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(2, "oilPerDepositBlockMinDerrick"), "Controls how much crude oil at minimum is extracted per deposit block for Oil Derricks", 500);
 		oilPerDepositBlockMaxExtraDerrick = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(3, "oilPerDepositBlockMaxExtraDerrick"), "Controls how much extra crude oil can be extracted per deposit block for Oil Derricks", 0);
@@ -79,7 +79,7 @@ public class MachineConfig {
 
 		// Pumpjack settings
 		delayPerOperationPumpjack = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(6, "delayPerOperationPumpjack"), "Controls how much delay between extraction or drilling operations for Pumpjacks", 25);
-		powerConsumptionPerOperationPumpjack = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(7, "powerConsumptionPerOperationPumpjack"), "Controls how much power is consumed per operation for Pumpjacks", 200);
+		powerConsumptionPerOperationPumpjack = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(7, "powerConsumptionPerOperationPumpjack"), "Controls how much power is consumed per operation for Pumpjacks", 300);
 
 		oilPerDepositBlockMinPumpjack = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(8, "oilPerDepositBlockMinPumpjack"), "Controls how much crude oil at minimum is extracted per deposit block for Pumpjacks", 650);
 		oilPerDepositBlockMaxExtraPumpjack = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(9, "oilPerDepositBlockMaxExtraPumpjack"), "Controls how much extra crude oil can be extracted per deposit block for Pumpjacks", 0);
@@ -88,7 +88,7 @@ public class MachineConfig {
 
 		// Fracking tower settings
 		delayPerOperationFrackingTower = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(12, "delayPerOperationFrackingTower"), "Controls how much delay between extraction or drilling operations for Fracking towers", 20);
-		powerConsumptionPerOperationFrackingTower = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(13, "powerConsumptionPerOperationFrackingTower"), "Controls how much power is consumed per operation for Fracking towers", 5000);
+		powerConsumptionPerOperationFrackingTower = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(13, "powerConsumptionPerOperationFrackingTower"), "Controls how much power is consumed per operation for Fracking towers", 6000);
 		solutionConsumptionPerOperationFrackingTower = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(14, "solutionConsumptionPerOperationFrackingTower"), "Controls how much fracking solution is consumed per operation for Fracking towers", 10);
 		worldDestructionRangeFrackingTower = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(15, "worldDestructionRangeFrackingTower"), "Controls how far in blocks around a Fracking tower the world is affected during operation", 32);
 
@@ -115,7 +115,7 @@ public class MachineConfig {
 		// Natural gas well settings
 		delayPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(30, "delayPerOperationGasWell"), "Controls how much delay between extraction operations for Gas Wells", 20);
 		powerConsumptionPerOperationGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(31, "powerConsumptionPerOperationGasWell"), "Controls how much power is consumed per operation for Gas Wells", 1000);
-		gasPerDepositBlockMinGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(32, "gasPerDepositBlockMinGasWell"), "Controls how much natural gas at minimum is extracted per gas shale block for Gas Wells", 1000);
+		gasPerDepositBlockMinGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(32, "gasPerDepositBlockMinGasWell"), "Controls how much natural gas at minimum is extracted per gas shale block for Gas Wells", 200);
 		gasPerDepositBlockMaxExtraGasWell = CommonConfig.createConfigInt(config, CATEGORY_MACHINE, generateConfigName(33, "gasPerDepositBlockMaxExtraGasWell"), "Controls how much extra natural gas can be extracted per gas shale block for Gas Wells", 0);
 	}
 }

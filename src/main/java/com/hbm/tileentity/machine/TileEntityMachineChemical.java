@@ -58,7 +58,7 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 	public Fluid[] tankTypes;
 	public ItemStack previousTemplate = ItemStack.EMPTY;
 	public ItemStack previousTemplate2 = ItemStack.EMPTY;
-	int consumption = 100;
+	int consumption = 150;
 	int speed = 100;
 	private long detectPower;
 	private boolean detectIsProgressing;
@@ -341,10 +341,10 @@ public class TileEntityMachineChemical extends TileEntityMachineBase implements 
 	public void update() {
 		needsTankTypeUpdate = previousTemplate2 != inventory.getStackInSlot(4);
 		previousTemplate2 = inventory.getStackInSlot(4);
-		this.consumption = 100;
+		this.consumption = 150;
 		this.speed = 100;
 
-		double c = 100;
+		double c = 150;
 		double s = 100;
 
 		for(int i = 1; i < 4; i++) {

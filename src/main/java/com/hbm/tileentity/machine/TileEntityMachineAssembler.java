@@ -62,7 +62,7 @@ public class TileEntityMachineAssembler extends TileEntityMachineBase implements
     public int maxProgress = 100;
     public boolean isProgressing;
     int age = 0;
-    int consumption = 100;
+    int consumption = 150;
     int speed = 100;
 
     public FluidTank tank;
@@ -202,10 +202,10 @@ public class TileEntityMachineAssembler extends TileEntityMachineBase implements
 
             this.updateConnections();
 
-            this.consumption = 100;
+            this.consumption = 150;
             this.speed = 100;
 
-            double c = 100;
+            double c = 150;
             double s = 100;
 
             for(int i = 1; i < 4; i++) {

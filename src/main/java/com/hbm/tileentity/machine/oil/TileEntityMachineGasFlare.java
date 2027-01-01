@@ -9,12 +9,9 @@ import com.hbm.forgefluid.ModForgeFluids;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.EngineRecipes;
 import com.hbm.inventory.EngineRecipes.FuelGrade;
-import com.hbm.inventory.UpgradeManager;
 import com.hbm.inventory.container.ContainerMachineGasFlare;
 import com.hbm.inventory.gui.GUIMachineGasFlare;
 import com.hbm.items.ModItems;
-import com.hbm.items.machine.ItemMachineUpgrade;
-import com.hbm.items.machine.ItemMachineUpgrade.UpgradeType;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
@@ -63,8 +60,6 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 	private boolean prevDoesBurn = false;
 	private final Random rand = new Random();
 
-	private final UpgradeManager upgradeManager = new UpgradeManager();
-
 	//soot progress is counted in these units so that switching gas mid-batch keeps the partial progress
 	public static final int SOOT_UNIT = 64_000;
 	private int sootProgress = 0;
@@ -93,7 +88,7 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 	}
 
 	public TileEntityMachineGasFlare() {
-		super(6);
+		super(4);
 		tank = new FluidTank(64000);
 		needsUpdate = false;
 	}
@@ -205,14 +200,6 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 			}
 
 			if(isOn && tank.getFluidAmount() >= 10) {
-				upgradeManager.eval(inventory, 4, 5);
-
-				int burn = Math.min(upgradeManager.getLevel(UpgradeType.SPEED), 6);
-				int yield = Math.min(upgradeManager.getLevel(UpgradeType.EFFECT), 6);
-
-				maxVent += maxVent * burn;
-				maxBurn += maxBurn * burn;
-
 				long energyPerUnit = getHEFromFuel();
 
 				if (doesBurn && energyPerUnit > 0) {
@@ -223,10 +210,7 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 						rollSoot(eject, sootCost);
 					needsUpdate = true;
 
-					long powerGen = energyPerUnit * eject;
-					powerGen += powerGen * yield / 3;
-
-					this.power += powerGen;
+					this.power += energyPerUnit * eject;
 					if (this.power > maxPower) {
 						this.power = maxPower;
 					}
@@ -304,7 +288,7 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 
 	@Override
 	public int[] getAccessibleSlotsFromSide(EnumFacing e) {
-		return new int[] {0, 1, 2, 3, 4, 5};
+		return new int[] {0, 1, 2, 3};
 	}
 
 	@Override
@@ -316,9 +300,6 @@ public class TileEntityMachineGasFlare extends TileEntityMachineBase implements 
 	public boolean isItemValidForSlot(int i, ItemStack stack) {
 		if(stack.getItem() instanceof IBatteryItem || stack.getItem() == ModItems.battery_creative){
 			return i == 0;
-		}
-		if(stack.getItem() instanceof ItemMachineUpgrade){
-			return i == 4 || i == 5;
 		}
 		return i == 1 || i == 2;
 	}

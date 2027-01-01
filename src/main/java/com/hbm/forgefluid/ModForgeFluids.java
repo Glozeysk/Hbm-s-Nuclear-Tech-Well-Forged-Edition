@@ -225,7 +225,7 @@ public class ModForgeFluids {
 			.temperatureKelvin(111)
 			.props(1, 4, 1, EnumSymbol.NONE)
 			.trait(FluidTrait.COMBUSTION_TU, 2_000)
-			.fuel(FuelGrade.GAS, 3_000_000)
+			.fuel(FuelGrade.GAS, 2_700_000)
 			.gasCanister("gas_full")
 			.build();
 	public static Fluid petroleum = HbmFluid.builder("petroleum")
@@ -242,7 +242,7 @@ public class ModForgeFluids {
 	public static Fluid methane = HbmFluid.builder("methane")
 			.props(1, 4, 1, EnumSymbol.NONE)
 			.trait(FluidTrait.COMBUSTION_TU, 3_000)
-			.fuel(FuelGrade.GAS, 4_500_000)
+			.fuel(FuelGrade.GAS, 3_000_000)
 			.build();
 
 	public static Fluid aromatics = HbmFluid.builder("aromatics")

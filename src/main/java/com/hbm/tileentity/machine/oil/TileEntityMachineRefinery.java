@@ -181,7 +181,7 @@ public class TileEntityMachineRefinery extends TileEntityMachineBase implements 
 		FluidStack[] outputFluids = recipe.getKey();
 		if(outputFluids == null) return false;
 
-		return power >= 50 && heat >= heatPerOp && tanks[0].getFluidAmount() >= 100 &&
+		return power >= 250 && heat >= heatPerOp && tanks[0].getFluidAmount() >= 100 &&
 				tanks[1].getFluidAmount() + outputFluids[0].amount <= tanks[1].getCapacity() &&
 				tanks[2].getFluidAmount() + outputFluids[1].amount <= tanks[2].getCapacity() &&
 				tanks[3].getFluidAmount() + outputFluids[2].amount <= tanks[3].getCapacity() &&
@@ -244,7 +244,7 @@ public class TileEntityMachineRefinery extends TileEntityMachineBase implements 
 		ItemStack outputItem = recipe.getValue();
 		setupTanks(outputFluids);
 
-		if(power >= 50 && heat >= heatPerOp && tanks[0].getFluidAmount() >= 100 &&
+		if(power >= 250 && heat >= heatPerOp && tanks[0].getFluidAmount() >= 100 &&
 				tanks[1].getFluidAmount() + outputFluids[0].amount <= tanks[1].getCapacity() &&
 				tanks[2].getFluidAmount() + outputFluids[1].amount <= tanks[2].getCapacity() &&
 				tanks[3].getFluidAmount() + outputFluids[2].amount <= tanks[3].getCapacity() &&
@@ -256,7 +256,7 @@ public class TileEntityMachineRefinery extends TileEntityMachineBase implements 
 			tanks[3].fill(outputFluids[2].copy(), true);
 			tanks[4].fill(outputFluids[3].copy(), true);
 			itemOutputTimer += 1;
-			power -= 50;
+			power -= 250;
 			heat -= heatPerOp;
 			needsUpdate = true;
 		}

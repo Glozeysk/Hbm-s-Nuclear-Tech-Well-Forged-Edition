@@ -58,7 +58,7 @@ public class TileEntityMachineAssembly extends TileEntityMachineBase implements 
 	public boolean isProgressing;
 	private boolean wasProgressing = false;
 	int age = 0;
-	int consumption = 100;
+	int consumption = 150;
 	int speed = 100;
 	public boolean frame = false;
 	public AssemblerArm[] arms = new AssemblerArm[] { new AssemblerArm(), new AssemblerArm() };
@@ -327,10 +327,10 @@ public class TileEntityMachineAssembly extends TileEntityMachineBase implements 
 
 			this.updateConnections();
 
-			this.consumption = 100;
+			this.consumption = 150;
 			this.speed = 100;
 
-			double c = 100;
+			double c = 150;
 			double s = 100;
 
 			for(int i = 1; i < 4; i++) {

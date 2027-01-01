@@ -31,9 +31,6 @@ public class ContainerMachineGasFlare extends Container {
 				return false;
 			}
 		});
-		//Upgrades
-		this.addSlotToContainer(new SlotItemHandler(tedf.inventory, 4, 80, 71));
-		this.addSlotToContainer(new SlotItemHandler(tedf.inventory, 5, 98, 71));
 		//Byproduct
 		this.addSlotToContainer(new SlotMachineOutput(tedf.inventory, 3, 17, 71));
 
@@ -63,7 +60,7 @@ public class ContainerMachineGasFlare extends Container {
 			ItemStack var5 = var4.getStack();
 			var3 = var5.copy();
 			
-            if (par2 <= 5) {
+            if (par2 <= 3) {
 				if (!this.mergeItemStack(var5, 6, this.inventorySlots.size(), true))
 				{
 					return ItemStack.EMPTY;
